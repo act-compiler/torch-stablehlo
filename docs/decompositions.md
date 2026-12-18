@@ -16,21 +16,22 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Contractions and convolutions
 
-| op                       | decomposes to                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------ |
-| `linear`                 | `addmm`, `t`, `view`                                                                             |
-| `addmm.dtype`            | `add.Tensor`, `mm.dtype`, `mul.Tensor`                                                           |
-| `matmul`                 | `dot`, `mm`, `mv`, `squeeze.dim`, `unsqueeze`                                                    |
-| `einsum`                 | `mul.Tensor`, `permute`, `sum.dim_IntList`, `unsqueeze`                                          |
-| `tensordot`              | `dot`, `mm`, `mul.Tensor`, `permute`, `squeeze`, `sum`, `sum.dim_IntList`, `view`                |
-| `outer`                  | `mul.Tensor`, `view`                                                                             |
-| `kron`                   | `_unsafe_view`, `mul.Tensor`                                                                     |
-| `linalg_cross`           | `add.Tensor`, `arange`, `expand`, `index_select`, `mul.Tensor`, `remainder.Scalar`, `sub.Tensor` |
-| `trace`                  | `diagonal_copy`, `sum`                                                                           |
-| `_addmm_activation`      | `add.Tensor`, `gelu`, `mm`, `mul.Tensor`                                                         |
-| `linalg_matrix_power`    | `_to_copy`, `arange`, `clone`, `copy`, `eq.Tensor`, `mm`, `unsqueeze`                            |
-| `conv2d`                 | `convolution`, `squeeze.dim`, `unsqueeze`                                                        |
-| `conv_transpose2d.input` | `convolution`, `squeeze.dim`, `unsqueeze`                                                        |
+| op                                  | decomposes to                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `linear`                            | `addmm`, `t`, `view`                                                                             |
+| `addmm.dtype`                       | `add.Tensor`, `mm.dtype`, `mul.Tensor`                                                           |
+| `matmul`                            | `dot`, `mm`, `mv`, `squeeze.dim`, `unsqueeze`                                                    |
+| `einsum`                            | `mul.Tensor`, `permute`, `sum.dim_IntList`, `unsqueeze`                                          |
+| `tensordot`                         | `dot`, `mm`, `mul.Tensor`, `permute`, `squeeze`, `sum`, `sum.dim_IntList`, `view`                |
+| `outer`                             | `mul.Tensor`, `view`                                                                             |
+| `kron`                              | `_unsafe_view`, `mul.Tensor`                                                                     |
+| `linalg_cross`                      | `add.Tensor`, `arange`, `expand`, `index_select`, `mul.Tensor`, `remainder.Scalar`, `sub.Tensor` |
+| `trace`                             | `diagonal_copy`, `sum`                                                                           |
+| `_addmm_activation`                 | `add.Tensor`, `gelu`, `mm`, `mul.Tensor`                                                         |
+| `linalg_matrix_power`               | `_to_copy`, `arange`, `clone`, `copy`, `eq.Tensor`, `mm`, `unsqueeze`                            |
+| `conv2d`                            | `convolution`, `squeeze.dim`, `unsqueeze`                                                        |
+| `conv_transpose2d.input`            | `convolution`, `squeeze.dim`, `unsqueeze`                                                        |
+| `_slow_conv2d_backward.output_mask` | `convolution_backward` with one group and no dilation, by `decomp.EXTRA_DECOMPOSITIONS`          |
 
 ## Shapes
 

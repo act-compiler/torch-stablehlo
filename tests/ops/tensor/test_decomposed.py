@@ -41,6 +41,14 @@ CASES = [
         inputs(S, S, (4, 1), (4, 1)),
         F32,
     ),
+    Case(
+        'slow_conv2d_backward',
+        lambda gy, x, w: torch.ops.aten._slow_conv2d_backward.output_mask(
+            gy, x, w, [3, 3], [2, 1], [1, 0], [True] * 3
+        ),
+        inputs((2, 4, 3, 4), (2, 3, 5, 6), (4, 3, 3, 3)),
+        F32,
+    ),
 ]
 
 
