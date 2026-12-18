@@ -38,8 +38,6 @@ UNSUPPORTED = (
                 'cond.simple',
                 'fft.fft',
                 'fft.ifft',
-                'grid_sampler_2d',
-                'grid_sampler_3d',
                 'i0',
                 'invoke_quant_packed.simple',
                 'linalg.cholesky_ex',
@@ -69,7 +67,6 @@ UNSUPPORTED = (
                 'map.simple',
                 'map.triple_nested',
                 'matrix_exp',
-                'nn.functional.grid_sample',
                 'nn.functional.linear_cross_entropy.chunked',
                 'norm.nuc',
                 'pinverse',
@@ -259,6 +256,9 @@ if DEVICE == 'cuda':
     ]
     UNSUPPORTED['torch.ops.aten._scaled_dot_product_flash_attention_for_cpu'] = [
         (NI, 'PyTorch: the op has only a CPU kernel')
+    ]
+    STEP['nn.functional.grid_sample'] = [
+        (RuntimeError, 'torch.export: cudnn_grid_sampler has no meta kernel', F32)
     ]
 UNSUPPORTED = {
     'joint': UNSUPPORTED | JOINT,
