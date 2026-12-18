@@ -509,6 +509,19 @@ Modules: `torch_stablehlo.lower.random.draws`, and `discrete` for `randint`, `ra
 | `multinomial`, without replacement                                                                                                                           | ATen kernel                                   | the first `n` of a stable descending sort of `p / q`, with `q` exponentially distributed with rate 1, each rounded to `p`'s dtype                      |
 | `multinomial`, with replacement                                                                                                                              | ATen kernel                                   | per sample, the count of categories whose normalized prefix sum is below `u`; a single sample as without replacement                                   |
 
+### Rejection samplers
+
+Module: `torch_stablehlo.lower.random.sampling`.
+
+- Each sampler is a `while` loop that samples until every element is accepted, in f32 for bf16 and f16.
+
+| op                  | definition                                  | StableHLO                                                                                                                                    |
+| ------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `_standard_gamma`   | ATen kernel `sample_gamma`                  | Marsaglia and Tsang's method; `alpha < 1` boosted to `alpha + 1` and scaled by `u ^ (1 / alpha)`; clamped below at the smallest normal value |
+| `_sample_dirichlet` | ATen kernel                                 | gamma samples divided by their sum along the last dim, clamped to `[smallest normal, 1 - eps]`                                               |
+| `poisson`           | ATen kernel `sample_poisson`                | Hormann's transformed rejection from rate 10; below it, the count of uniforms whose product stays above `exp(-lam)`                          |
+| `binomial`          | ATen kernel `sample_binomial`, CPU and CUDA | `btrs` for `n q >= 10`, else `binomial_inversion`, with `q` the smaller of `p` and `1 - p`                                                   |
+
 ## Linear algebra
 
 Module: `torch_stablehlo.lower.linalg`.

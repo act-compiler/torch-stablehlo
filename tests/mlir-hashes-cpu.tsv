@@ -7556,6 +7556,12 @@ tests/ops/random/test_random.py::test_random_unsupported[philox_uniform-float32]
 tests/ops/random/test_random.py::test_random_unsupported[randint_like_tensor_generator-int64]	-	-
 tests/ops/random/test_random.py::test_random_unsupported[random_from-int64]	-	-
 tests/ops/random/test_random.py::test_random_unsupported[uniform_float8-float32]	-	aten._to_copy.default,aten.uniform.default
+tests/ops/random/test_sampling.py::test_sampling[binomial-float32]	27769ad7322acc56ddfc1485d7e81b413766a5ffa5eb68405a542c14e2b9c5fd	aten.binomial.default
+tests/ops/random/test_sampling.py::test_sampling[dirichlet_grad-float32]	-	aten._dirichlet_grad.default
+tests/ops/random/test_sampling.py::test_sampling[poisson-float32]	e40243129bd4887ee3f082cbfad508421006db298fc07de705ca29837c01d487	aten.poisson.default
+tests/ops/random/test_sampling.py::test_sampling[sample_dirichlet-float32]	c887a29ee47b704cc62efc2d8e091fe7c68fa1f931049aeb303226a58c82752b	aten._sample_dirichlet.default
+tests/ops/random/test_sampling.py::test_sampling[standard_gamma-float32]	d0364cf87dc81f66a5a3c21cc38fc1c82cfc1ab142c41ae7ddd82464847881de	aten._standard_gamma.default
+tests/ops/random/test_sampling.py::test_sampling[standard_gamma_grad-float32]	-	aten._standard_gamma_grad.default
 tests/ops/reduce/test_order.py::test_order_dynamic[median-float32]	d0052f55d25ba347be0eb5a8c7d89b6c6bc5c9fd02b2d7983204ee2715dfd12e	aten.median.default
 tests/ops/reduce/test_order.py::test_order_dynamic[median_dim-float32]	a8f2bf54c06f134789595461acdd5c128caa6af3ae86cc6a865ab960ec0f5dc0	aten.median.dim,getitem
 tests/ops/reduce/test_order.py::test_order_dynamic[nanmedian_dim-float32]	265f450f233fe4d2fbc0afe5926e3ee5c7c425347c36ccf7a4f81c1df93c2642	aten.nanmedian.dim,getitem
