@@ -1,0 +1,63 @@
+"""Decomposition to Core ATen that preserves every op with a lowering."""
+
+import contextlib
+
+import torch
+from torch._export.utils import _is_preservable_cia_op
+from torch._higher_order_ops.out_dtype import out_dtype_dense
+from torch.fx.experimental.proxy_tensor import ProxyTorchDispatchMode
+
+from . import lower
+
+
+def table():
+    """The decomposition table, without the ops that have a lowering.
+
+    It merges PyTorch's default table, `_stack`, and `out_dtype`.
+    """
+    table = torch.export.default_decompositions()
+    # `_stack` by `torch._refs.stack`
+    table[torch.ops.aten._stack.default] = torch._refs.stack
+    table[torch.ops.higher_order.out_dtype] = out_dtype_dense
+    for op in [op for op in table if op in lower.LOWER]:
+        del table[op]
+    return table
+
+
+def shadowed_by_backend_kernel(op):
+    """Whether `run_decompositions` would leave the table entry of `op` unused.
+
+    It installs the entry as the CIA kernel of `op`, which a CPU or CUDA kernel outranks.
+    """
+    keys = torch._C.DispatchKey.CPU, torch._C.DispatchKey.CUDA
+    return _is_preservable_cia_op(op) and any(
+        torch._C._dispatch_has_kernel_for_dispatch_key(op.name(), key) for key in keys
+    )
+
+
+@contextlib.contextmanager
+def override_proxy_mode(op, fn):
+    """Within the context, tracing runs `fn` instead of recording `op`, as for a table entry."""
+
+    def run(mode, *args, **kwargs):
+        with mode:
+            return fn(*args, **kwargs)
+
+    op.py_impl(ProxyTorchDispatchMode)(run)
+    try:
+        yield
+    finally:
+        del op.python_key_table[ProxyTorchDispatchMode]
+        op._dispatch_cache.clear()
+
+
+def decompose(ep):
+    """`ep` decomposed to Core ATen, preserving each op that has a lowering.
+
+    It runs `run_decompositions` with `table`.
+    """
+    with contextlib.ExitStack() as stack:
+        entries = table()
+        for op in filter(shadowed_by_backend_kernel, entries):
+            stack.enter_context(override_proxy_mode(op, entries[op]))
+        return ep.run_decompositions(entries)
