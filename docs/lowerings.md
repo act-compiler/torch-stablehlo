@@ -149,7 +149,7 @@ Module: `torch_stablehlo.lower.elementwise`.
 
 ## Reductions
 
-Module: `torch_stablehlo.lower.reduce`, with the submodules `reduction`, `statistics`, and `scan`.
+Module: `torch_stablehlo.lower.reduce`, with the submodules `reduction`, `statistics`, `order`, and `scan`.
 
 - `var` and `std` of a complex input sum the moments of the real and imaginary parts, as ATen's `std_var_out` does.
 
@@ -176,10 +176,14 @@ Module: `torch_stablehlo.lower.reduce`, with the submodules `reduction`, `statis
 | `var.correction`, `std.correction`           | `torch._refs.var`, `std`           | in f32: `mean = sum(x) / n`, then `sum((x - mean)^2) / max(n - correction, 0)`, and its `sqrt` for `std` |
 | `var_mean.correction`, `std_mean.correction` | `torch._refs.var_mean`, `std_mean` | as `var` and `std`, also returning `mean`                                                                |
 
-### Scans
+### Order statistics and scans
 
 | op                              | definition                      | StableHLO                                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kthvalue`                      | ATen kernel                     | the `k`-th entry of the stable ascending `sort` along `dim`, NaN largest, and its index                                                                                                                                                                                                                                                                        |
+| `median`, `median.dim`          | ATen kernel                     | entry `(n - 1) / 2` of the stable sort, or the first NaN if there is one                                                                                                                                                                                                                                                                                       |
+| `nanmedian`, `nanmedian.dim`    | ATen kernel                     | entry `(n - nans - 1) / 2` of the stable sort, the index truncated                                                                                                                                                                                                                                                                                             |
+| `mode`                          | ATen kernel                     | the smallest of the most frequent values, found by pairwise equality counts over the sort, and its last index                                                                                                                                                                                                                                                  |
 | `cumsum`, `cumprod`             | `torch._refs.cumsum`, `cumprod` | a `reduce_window` prefix scan, or a masked `reduce` along a dynamic dimension, by `add` or `multiply`, accumulated in f32 with each cumulative value converted once                                                                                                                                                                                            |
 | `logcumsumexp`, `_logcumsumexp` | ATen kernel                     | in f32: a prefix scan by `max + log1p(exp(min - max))`, which gives that infinity for two equal infinities, with complex values ordered by their real parts; for two equal `+inf` real parts, `log(exp(min) + exp(max))`, with each part of an infinite exponential 0 where its cosine or sine is 0, and the logarithm's modulus infinite where either part is |
 | `cummax`, `cummin`              | ATen kernel                     | a two-operand prefix scan of `(x, iota)`: a NaN persists once seen, and ties take the later index                                                                                                                                                                                                                                                              |
