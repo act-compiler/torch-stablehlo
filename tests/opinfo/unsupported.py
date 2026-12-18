@@ -104,8 +104,6 @@ EXPORTER = {
     'fft.rfftn': (NI, 'an op with no lowering'),
     'flex_gemm.simple': (NI, 'an op with no lowering'),
     'geqrf': (NI, 'an op with no lowering'),
-    'grid_sampler_2d': (NI, 'an op with no lowering'),
-    'grid_sampler_3d': (NI, 'an op with no lowering'),
     'i0': (NI, 'an op with no lowering'),
     'igamma': (NI, 'an op with no lowering'),
     'igammac': (NI, 'an op with no lowering'),
@@ -155,7 +153,6 @@ EXPORTER = {
     'map.triple_nested': (NI, 'an op with no lowering'),
     'matrix_exp': (NI, 'an op with no lowering'),
     'max_pool2d_with_indices_backward': (NI, 'an op with no lowering'),
-    'nn.functional.grid_sample': (NI, 'an op with no lowering'),
     'nn.functional.linear_cross_entropy.chunked': (
         NI,
         'a torch_nn custom op with no lowering and no decomposition',
