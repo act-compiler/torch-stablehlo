@@ -1,4 +1,4 @@
-"""Symbolic scalars: their arithmetic and comparisons."""
+"""Symbolic scalars: their arithmetic and comparisons, and one as a 0-dim tensor."""
 
 import math
 
@@ -27,6 +27,7 @@ ARITHMETIC = [
     rows('pow_float', lambda a: a.shape[0] ** 0.5),
     rows('pow_int', lambda a: a.shape[0] ** 2),
     rows('sqrt', lambda a: torch.sym_sqrt(a.shape[0])),
+    rows('scalar_tensor', lambda a: torch.scalar_tensor(a.shape[0])),
 ]
 
 COMPARES = [

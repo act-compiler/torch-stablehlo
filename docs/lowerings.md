@@ -134,9 +134,19 @@ Module: `torch_stablehlo.lower.reduce`, with the submodule `reduction`.
 | `hash_tensor`                | ATen kernel                | `reduce` by `xor` of the bits as ui64: floats through f64, signed integers sign-extended to 64 bits, and unsigned integers and bool zero-extended |
 | `_aminmax`, `_aminmax.dim`   | ATen kernel `aminmax`      | `(amin, amax)`: `reduce` by `minimum` and `maximum` over `dim`, or over every dim when none is given                                              |
 
-## Shapes
+## Indexing
 
-Module: `torch_stablehlo.lower.tensor`, with the submodules `shape` and `scalar`.
+Module: `torch_stablehlo.lower.index`.
+
+### Triangle indices
+
+| op                             | definition                                 | StableHLO                                                                                                     |
+| ------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `tril_indices`, `triu_indices` | `torch._refs.tril_indices`, `triu_indices` | the reference's trapezoid and rectangle index pairs, with the trapezoid computed in f64 as the reference does |
+
+## Shapes and creation
+
+Module: `torch_stablehlo.lower.tensor`, with the submodules `shape`, `create`, and `scalar`.
 
 ### Views and copies
 
@@ -174,6 +184,21 @@ Module: `torch_stablehlo.lower.tensor`, with the submodules `shape` and `scalar`
 | `operator.add`, `sub`, `mul`, `truediv`, `floordiv`, `mod`, `pow`, `neg`, `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and_`, `or_`, `lshift`, `rshift`, `math.floor`, `ceil`, `trunc`, `round`, `torch.sym_float`, `sym_not`, `sym_ite`, `sym_max`, `sym_min`, `_sym_sqrt` | the program's scalar arithmetic | the SymInt, SymFloat, or SymBool expression as i64, f64, or i1; `//` and `%` floored, `round` to even, `&` and `\|` bitwise on integers, `<<` and `>>` by a `power` of 2, and `>>` by more than 62 giving the sign, as in Python |
 | `operator.getitem`                                                                                                                                                                                                                                                  | `torch.fx`                      | the indexed result of a multi-result op                                                                                                                                                                                          |
 | `_local_scalar_dense`                                                                                                                                                                                                                                               | ATen kernel                     | the single element as a 0-dim value: an integer as i64, a float as f64, and a bool unchanged                                                                                                                                     |
+
+### Creation
+
+| op                                                                                                              | definition                                                                                             | StableHLO                                                                                                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `full`, `full_like`, `fill.Scalar`                                                                              | `torch._refs.full`, `full_like`, `fill`                                                                | a `stablehlo.constant` of a Python value, broadcast for a dynamic dimension; a symbolic value converted and broadcast                                                                                       |
+| `zeros`, `zeros_like`, `new_zeros`, `ones`, `ones_like`, `new_ones`, `_new_zeros_with_same_feature_meta`, `set` | `torch._refs.zeros`, `zeros_like`, `new_zeros`, `ones`, `ones_like`, `new_ones`                        | `constant` 0 or 1                                                                                                                                                                                           |
+| `empty.memory_format`, `empty_like`, `empty_strided`, `empty_permuted`, `new_empty`, `new_empty_strided`        | `torch._refs.empty`, `empty_like`, `empty_strided`, `empty_permuted`, `new_empty`, `new_empty_strided` | `constant` 0                                                                                                                                                                                                |
+| `scalar_tensor`                                                                                                 | `torch._refs.scalar_tensor`                                                                            | a 0-dim `constant`, or a symbolic value converted                                                                                                                                                           |
+| `resize`                                                                                                        | ATen kernel                                                                                            | `x` flattened in storage order, cut or padded with 0, and reshaped to `size` in `memory_format`'s layout; for a dynamic dimension, `dynamic_pad` by `max(m - n, 0)`, then `dynamic_gather` to `m`           |
+| `arange`, `arange.start`, `arange.start_step`                                                                   | `torch._refs.arange`                                                                                   | `start + step * iota`: for an integer dtype, in that dtype; for a float dtype, in i64 for integer arguments, else in f32, rounded once; a dynamic length by `dynamic_iota`                                  |
+| `linspace` (`.default`, `.Tensor_Tensor`, `.Tensor_Scalar`, `.Scalar_Tensor`)                                   | `torch._refs.linspace`                                                                                 | in f32: `start + step * i` for `i < steps / 2`, else `end - step * (steps - 1 - i)`; for a complex dtype, in that dtype; for an integer or bool dtype, in f64 with a tensor end, else in the default dtype  |
+| `linspace` step                                                                                                 | `torch._refs.linspace`                                                                                 | `step = (end - start) / (steps - 1)`, in f64 for tensor ends; for one step, `start` alone, and a tensor `start` read through f64 for a complex dtype                                                        |
+| `logspace` (`.default`, `.Tensor_Tensor`, `.Tensor_Scalar`, `.Scalar_Tensor`)                                   | `torch._refs.logspace`                                                                                 | `base ^ x` over `linspace`'s points, both in f64, rounded once; for complex ends, in the complex counterpart of the default dtype; for an integer dtype, float ends truncated and tensor ends rounded to it |
+| `range.step`, `range`                                                                                           | ATen kernel `range_out`                                                                                | `start + step * iota` in the CPU accumulate type, rounded once: f64 for f32 and f64, f32 for bf16 and f16, and i64 for integers                                                                             |
 
 ## Linear algebra
 

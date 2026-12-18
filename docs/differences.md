@@ -15,7 +15,7 @@ This page lists what the exported module leaves out, and where its results diffe
 
 - Where the CPU and CUDA kernels disagree and neither `torch._refs` nor `torch._decomp` defines the op, the module follows the kernel that computes in the program's own dtypes, adding no upcast. If both kernels upcast, it upcasts as they do, and if they differ in another way, it follows the CUDA kernel.
 - Every other op follows its definition: `torch._refs`, else `torch._decomp`, else the ATen composite, else ATen's kernel.
-- The rows below list each case that StableHLO cannot express, and each case where the kernels disagree.
+- The rows below list each case that StableHLO cannot express, each case where the kernels disagree, and each case where both kernels depart from the definition.
   - The `followed` column names the kernel or definition that the module follows, and why.
 
 ### StableHLO spec
@@ -26,6 +26,14 @@ This page lists what the exported module leaves out, and where its results diffe
 
 ### Values and orders
 
-| case                                                                    | PyTorch kernels                                                                                                          | exported module | followed                      |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------- | ----------------------------- |
-| `pow.Tensor_Scalar` in f16 with exponent -0.5, an input of -0 or `-inf` | the CPU kernel calls `std::pow`, which gives `+inf` and 0, and the CUDA kernel calls `rsqrt`, which gives `-inf` and NaN | `rsqrt`         | `torch._refs`: the definition |
+| case                                                                    | PyTorch kernels                                                                                                                | exported module                 | followed                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- | ----------------------------- |
+| `pow.Tensor_Scalar` in f16 with exponent -0.5, an input of -0 or `-inf` | the CPU kernel calls `std::pow`, which gives `+inf` and 0, and the CUDA kernel calls `rsqrt`, which gives `-inf` and NaN       | `rsqrt`                         | `torch._refs`: the definition |
+| `linspace` in f16                                                       | both kernels compute the step in f16; the CPU kernel rounds each point once, and the CUDA kernel also rounds `step * i` to f16 | each point in f32, rounded once | `torch._refs`: the definition |
+
+### Where both kernels depart from the definition
+
+| case                                                  | PyTorch kernels                                                    | exported module                                              | followed                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------- |
+| `linspace` with an integer dtype and non-integer ends | both kernels truncate the ends to integers, then step between them | each point stepped between the ends as given, then truncated | `torch._refs`: the definition |
+| `linspace` in bf16                                    | both kernels compute the step and each point in bf16               | each point in f32, rounded once                              | `torch._refs`: the definition |

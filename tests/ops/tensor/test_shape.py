@@ -78,6 +78,10 @@ DYNAMIC = [
     ),
     Case('split', lambda a: a.split([2, a.shape[1] - 2], 1), inputs((2, 8, 5)), F32, shapes=SEQ),
     Case('unfold', lambda a: a.unfold(1, 3, 2), inputs((2, 9, 5)), F32, shapes=SEQ),
+    # A size `2 * n`, where no input has `n` alone
+    Case(
+        'even_size', lambda a: torch.where(a > 0, 1.0, 0.0), inputs((8,)), F32, shapes=({0: 2 * N},)
+    ),
     # Half of an odd size `2 * n + 1`, with `n` solved from it
     Case('odd_half', lambda a: a[: a.shape[0] // 2], inputs((9,)), F32, shapes=({0: 2 * N + 1},)),
     Case('roll_flat', lambda a: torch.roll(a, -4), inputs((2, 8, 5)), F32, shapes=SEQ),

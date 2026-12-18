@@ -1,3 +1,3 @@
-"""Tensor lowerings: views, slices, and scalars."""
+"""Tensor lowerings: views, slices, factories, and scalars."""
 
-from . import scalar, shape  # noqa: F401
+from . import create, scalar, shape  # noqa: F401
