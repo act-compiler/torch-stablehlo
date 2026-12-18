@@ -2,7 +2,7 @@
 
 import math
 
-from ...builder import shape_of, shlo, static
+from ...builder import dtype_of, shape_of, shlo, static, tensor_type
 from ...dtypes import I64
 
 
@@ -28,3 +28,21 @@ def splat(B, n, sizes):
     if isinstance(n, int):
         return B.const(n, I64, sizes)
     return B.broadcast(B.sized(n), sizes)
+
+
+def head(B, x, count, sizes):
+    """The first `count` rows of `x` by one `dynamic_gather`, where `count` is an i64 scalar."""
+    xs, rank = sizes_of(B, x), len(sizes)
+    start = B.extent([0] * rank)
+    slice_sizes = B.extent([count, *xs[1:]])
+    every = list(range(rank))
+    dims = shlo.GatherDimensionNumbers.get(
+        offset_dims=every,
+        collapsed_slice_dims=[],
+        operand_batching_dims=[],
+        start_indices_batching_dims=[],
+        start_index_map=every,
+        index_vector_dim=0,
+    )
+    t = tensor_type(sizes, dtype_of(x))
+    return shlo.DynamicGatherOp(x, start, slice_sizes, dims, results=[t]).result
