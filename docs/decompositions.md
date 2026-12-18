@@ -24,6 +24,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `outer`               | `mul.Tensor`, `view`                                                                             |
 | `kron`                | `_unsafe_view`, `mul.Tensor`                                                                     |
 | `linalg_cross`        | `add.Tensor`, `arange`, `expand`, `index_select`, `mul.Tensor`, `remainder.Scalar`, `sub.Tensor` |
+| `trace`               | `diagonal_copy`, `sum`                                                                           |
 | `_addmm_activation`   | `add.Tensor`, `gelu`, `mm`, `mul.Tensor`                                                         |
 | `linalg_matrix_power` | `_to_copy`, `arange`, `clone`, `copy`, `eq.Tensor`, `mm`, `unsqueeze`                            |
 
