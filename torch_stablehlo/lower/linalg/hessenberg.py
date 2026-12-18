@@ -1,11 +1,11 @@
-"""Hessenberg reduction, following LAPACK `dgehd2`."""
+"""Hessenberg reduction and its factor `Q`, following LAPACK `dgehd2` and `dorghr`."""
 
 from ...builder import dtype_of, shape_of, shlo
 from ...dtypes import I64
 from ..values import add, conj, iota, mul, select, sub
 from .masked import outer
-from .matrix import band, cmp, fori_loop, lift, put, take, total
-from .qr import larfg
+from .matrix import band, cmp, eye, fori_loop, lift, put, take, total
+from .qr import larfg, reflect
 from .scalar import abs2
 
 
@@ -49,3 +49,20 @@ def gehd2(B, a):
 def hessenberg(B, packed):
     """Upper Hessenberg matrix `H` of the packed `dgehd2` result."""
     return band(B, packed, -1, False)
+
+
+def orghr(B, packed, tau):
+    """LAPACK `dorghr`: `Q = H_0 H_1 ...` from the packed reflectors and `tau`."""
+    xs = shape_of(packed)
+    r = len(xs)
+    batch, n = xs[:-2], xs[-1]
+    dtype = dtype_of(packed)
+    if shape_of(tau)[-1] == 0:
+        return eye(B, xs, dtype)
+    shifted = B.slice_dim(B.slice_dim(packed, r - 2, 1, n), r - 1, 0, n - 1)
+    q = reflect(B, shifted, tau, eye(B, [*batch, n - 1, n - 1], dtype), True, False)
+    # `Q` is 1 at (0, 0), with the reflector product below and to the right of it.
+    corner = [B.const(1, dtype, [*batch, 1, 1]), B.const(0, dtype, [*batch, 1, n - 1])]
+    top = shlo.ConcatenateOp(corner, r - 1).result
+    body = shlo.ConcatenateOp([B.const(0, dtype, [*batch, n - 1, 1]), q], r - 1).result
+    return shlo.ConcatenateOp([top, body], r - 2).result
