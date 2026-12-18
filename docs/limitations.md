@@ -5,7 +5,7 @@ This page lists what `torch-stablehlo` does not support, and what it does not im
 ## Unsupported
 
 - In each case, `export` raises `NotImplementedError`, or PyTorch rejects the program before `torch_stablehlo.export` runs.
-- `tests/opinfo/unsupported.py` lists the unsupported OpInfo tests.
+- `tests/opinfo/unsupported.py` lists the unsupported OpInfo tests, together with the tests whose exported module the consumer passes under `tests/consumer/` cannot legalize for XLA CPU.
 
 | op or case                                                                                          | reason                                                                                                                                                    |
 | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -21,6 +21,7 @@ This page lists what `torch-stablehlo` does not support, and what it does not im
 | `jiterator_*`                                                                                       | with no CUDA or ROCm GPU visible, it raises `AssertionError`, and with one, `torch.export` cannot trace its CUDA kernel                                   |
 | chunked `linear_cross_entropy`                                                                      | it is exported as a `torch_nn` custom op, not an ATen op                                                                                                  |
 | `unique_dim_consecutive`                                                                            | `torch.export` has no fake kernel for it                                                                                                                  |
+| `histogram`, `_histogramdd_bin_edges`, and the other `_histogramdd_*` ops with a dynamic dimension  | `torch.export` has no fake kernel for them with a dynamic dimension                                                                                       |
 | `hash_tensor` with a `mode` other than 0                                                            | ATen defines only mode 0, `xor_sum`                                                                                                                       |
 | `_add_relu` in bf16, f16, uint8, or bool                                                            | ATen defines it only for int8 to int64, float32, and float64                                                                                              |
 | `resize` of a tensor whose layout is not dense and non-overlapping                                  | only a dense, non-overlapping layout has a storage order                                                                                                  |
