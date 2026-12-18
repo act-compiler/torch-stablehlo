@@ -182,7 +182,10 @@ EXPORTER = {
     ),
     'nn.functional.multi_head_attention_forward': (NI, 'an op with no lowering'),
     'nn.functional.rrelu': (NI, 'an op with no lowering'),
-    'nn.functional.scaled_dot_product_attention': (NI, 'an op with no lowering'),
+    'nn.functional.scaled_dot_product_attention': (
+        NI,
+        'samples with dropout, whose lowering is not yet implemented',
+    ),
     'nn.functional.upsample_bilinear': (NI, 'an op with no lowering'),
     'norm.nuc': (NI, 'an op with no lowering'),
     'normal': (NI, 'an op with no lowering'),
