@@ -9,6 +9,7 @@ from . import (  # noqa: F401
     lu,
     matmul,
     matrix,
+    matrix_exp,
     qr,
     scaled,
     scaled_grouped,
