@@ -59,6 +59,15 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `_unsafe_index.Tensor`  | `index.Tensor`                                                                  |
 | `one_hot`               | `_to_copy`, `all`, `arange`, `eq.Tensor`, `ge.Scalar`, `lt.Scalar`, `unsqueeze` |
 
+## Softmax and attention
+
+| op                                   | decomposes to                                                                                                          |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `softmax.int`                        | `_softmax`                                                                                                             |
+| `log_softmax.int`                    | `_log_softmax`                                                                                                         |
+| `_safe_softmax`                      | `_softmax`, `all.dim`, `eq.Scalar`, `where.self`, `zeros_like`                                                         |
+| `_scaled_dot_product_attention_math` | `_softmax`, `all.dim`, `bmm`, `eq.Scalar`, `expand`, `mul.Scalar`, `transpose.int`, `view`, `where.self`, `zeros_like` |
+
 ## Activations
 
 | op              | decomposes to                                                                                          |
@@ -83,16 +92,17 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Losses
 
-| op                                 | decomposes to                                                                                                  |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `nll_loss_nd`                      | `gather`, `mul.Tensor`, `ne.Scalar`, `neg`, `scalar_tensor`, `squeeze.dim`, `unsqueeze`, `view`, `where.self`  |
-| `mse_loss`                         | `mean`, `pow.Tensor_Scalar`, `sub.Tensor`, `sum`                                                               |
-| `l1_loss`                          | `abs`, `mean`, `sub.Tensor`, `sum`                                                                             |
-| `smooth_l1_loss`                   | `abs`, `div.Tensor`, `lt.Scalar`, `mean`, `mul.Tensor`, `pow.Tensor_Scalar`, `sub.Tensor`, `sum`, `where.self` |
-| `huber_loss`                       | `abs`, `lt.Scalar`, `mean`, `mul.Tensor`, `sub.Tensor`, `sum`, `where.self`                                    |
-| `binary_cross_entropy`             | `full`, `log`, `log1p`, `maximum`, `mean`, `mul.Tensor`, `neg`, `sub.Tensor`                                   |
-| `binary_cross_entropy_with_logits` | `abs`, `exp`, `log1p`, `mean`, `minimum`, `mul.Tensor`, `neg`, `new_zeros`, `sub.Tensor`                       |
-| `kl_div`                           | `eq.Scalar`, `exp`, `isnan`, `log`, `mean`, `mul.Tensor`, `scalar_tensor`, `sub.Tensor`, `where.self`          |
+| op                                 | decomposes to                                                                                                                                                                |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cross_entropy_loss`               | `_log_softmax`, `_to_copy`, `div.Scalar`, `div.Tensor`, `gather`, `mul.Tensor`, `ne.Scalar`, `neg`, `scalar_tensor`, `squeeze.dim`, `sum`, `unsqueeze`, `view`, `where.self` |
+| `nll_loss_nd`                      | `gather`, `mul.Tensor`, `ne.Scalar`, `neg`, `scalar_tensor`, `squeeze.dim`, `unsqueeze`, `view`, `where.self`                                                                |
+| `mse_loss`                         | `mean`, `pow.Tensor_Scalar`, `sub.Tensor`, `sum`                                                                                                                             |
+| `l1_loss`                          | `abs`, `mean`, `sub.Tensor`, `sum`                                                                                                                                           |
+| `smooth_l1_loss`                   | `abs`, `div.Tensor`, `lt.Scalar`, `mean`, `mul.Tensor`, `pow.Tensor_Scalar`, `sub.Tensor`, `sum`, `where.self`                                                               |
+| `huber_loss`                       | `abs`, `lt.Scalar`, `mean`, `mul.Tensor`, `sub.Tensor`, `sum`, `where.self`                                                                                                  |
+| `binary_cross_entropy`             | `full`, `log`, `log1p`, `maximum`, `mean`, `mul.Tensor`, `neg`, `sub.Tensor`                                                                                                 |
+| `binary_cross_entropy_with_logits` | `abs`, `exp`, `log1p`, `mean`, `minimum`, `mul.Tensor`, `neg`, `new_zeros`, `sub.Tensor`                                                                                     |
+| `kl_div`                           | `eq.Scalar`, `exp`, `isnan`, `log`, `mean`, `mul.Tensor`, `scalar_tensor`, `sub.Tensor`, `where.self`                                                                        |
 
 ## Elementwise math
 

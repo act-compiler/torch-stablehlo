@@ -195,6 +195,20 @@ Module: `torch_stablehlo.lower.reduce`, with the submodules `reduction`, `statis
 | `logcumsumexp`, `_logcumsumexp` | ATen kernel                     | in f32: a prefix scan by `max + log1p(exp(min - max))`, which gives that infinity for two equal infinities, with complex values ordered by their real parts; for two equal `+inf` real parts, `log(exp(min) + exp(max))`, with each part of an infinite exponential 0 where its cosine or sine is 0, and the logarithm's modulus infinite where either part is |
 | `cummax`, `cummin`              | ATen kernel                     | a two-operand prefix scan of `(x, iota)`: a NaN persists once seen, and ties take the later index                                                                                                                                                                                                                                                              |
 
+## Neural network ops
+
+Module: `torch_stablehlo.lower.nn`.
+
+### Softmax
+
+| op                      | definition                                  | StableHLO                                                                                                                                                                                       |
+| ----------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `_softmax`              | `torch._decomp.decompositions._softmax`     | in f32: `exp(x - max) / sum(exp(x - max))`                                                                                                                                                      |
+| `_log_softmax`          | `torch._decomp.decompositions._log_softmax` | in f32: `(x - max) - log(sum(exp(x - max)))`                                                                                                                                                    |
+| `logsumexp`             | `torch._refs.logsumexp`                     | `log(sum(exp(x - m))) + m`, where `m` is the max (of the real parts for a complex `x`), or 0 where that max is infinite; in the input dtype, except `exp`, `log`, and the sum, which run in f32 |
+| `_masked_softmax`       | ATen kernel `host_softmax`                  | in f32: `exp(x - max)` over the kept entries and 0 at masked ones, times `1 / sum`, rounded once; a fully masked row is NaN                                                                     |
+| `_masked_softmax` masks | ATen kernel                                 | true masks an entry out; for a 4-D input, a 2-D mask is `[L, L]` over the last two dims for `mask_type` 0, and `[B, L]` over the first and last dims for `mask_type` 1                          |
+
 ## Indexing
 
 Module: `torch_stablehlo.lower.index`.
