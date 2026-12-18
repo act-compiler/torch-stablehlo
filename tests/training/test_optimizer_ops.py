@@ -1,4 +1,5 @@
-"""Functional optimizer ops: fused steps as they appear in a functionalized program."""
+"""Functional optimizer ops: fused steps as they appear in a functionalized program, and the
+gradient scaler's ops."""
 
 import torch
 from torch.optim.adagrad import adagrad
@@ -6,7 +7,7 @@ from torch.optim.adam import adam
 from torch.optim.adamw import adamw
 from torch.optim.sgd import sgd
 
-from tests.harness import F32, Case, cases, randn
+from tests.harness import F32, Case, cases, inputs, randn
 
 DECAYED = {'lr': 0.1, 'weight_decay': 0.01, 'maximize': False}
 MOMENTS = {**DECAYED, 'beta1': 0.9, 'beta2': 0.999, 'eps': 1e-8, 'amsgrad': False}
@@ -45,5 +46,24 @@ test_fused_op = cases(
         fused(name, overload, lr)
         for name in FUNCTIONAL
         for overload, lr in (('default', 0.1), ('tensor_lr', torch.tensor(0.1)))
+    ]
+)
+# The gradient scaler's functional ops
+test_amp_op = cases(
+    [
+        Case(
+            'unscale',
+            lambda p, g: torch.ops.aten._amp_foreach_non_finite_check_and_unscale(
+                [p, g], torch.zeros(1), torch.full((1,), 0.5)
+            ),
+            inputs((4, 3), (2,)),
+            (torch.float16,),
+        ),
+        Case(
+            'update_scale',
+            lambda s, n, f: torch.ops.aten._amp_update_scale(s, n, f, 2.0, 0.5, 4),
+            lambda d: (torch.tensor(1024.0), torch.tensor(3, dtype=torch.int32), torch.tensor(0.0)),
+            F32,
+        ),
     ]
 )
