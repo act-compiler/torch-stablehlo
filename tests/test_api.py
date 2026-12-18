@@ -1,4 +1,4 @@
-"""The public API: the argument and result names, and the errors of `export`."""
+"""The public API: the signature, the argument and result names, and the errors of `export`."""
 
 import pytest
 import torch
@@ -34,6 +34,26 @@ def test_parameter_mutation():
         ('output0', 'output'),
     ]
     run_on_device(Stepped(), (x,))
+
+
+def test_scalar_signature():
+    # A dynamic int input, and size, constant, and `None` outputs
+    def fn(a, k, f):
+        return a * k * f, a.shape[0], 2.5, None, a.sum().item() > 0
+
+    x, shapes = torch.randn(4, 3), (({0: Dim('s')}, Dim.DYNAMIC, None),)
+    ex = export(torch.export.export(Fn(fn), (x, 3, 0.5), dynamic_shapes=shapes))
+    assert [(a.name, a.kind, a.shape, a.dtype) for a in ex.args] == [
+        ('args_0', 'input', (None, 3), torch.float32),
+        ('args_1', 'input', (), torch.int64),
+    ]
+    assert [(r.name, r.shape, r.dtype) for r in ex.results] == [
+        ('output0', (None, 3), torch.float32),
+        ('output1', (), torch.int64),
+        ('output2', (), torch.float64),
+        ('output4', (), torch.bool),
+    ]
+    run_on_device(Fn(fn), (x, 3, 0.5), shapes)
 
 
 def test_size_shift():

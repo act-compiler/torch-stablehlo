@@ -114,6 +114,26 @@ Module: `torch_stablehlo.lower.elementwise`.
 | --------- | --------------------- | --------------------------------------------------- |
 | `sigmoid` | `torch._refs.sigmoid` | in f32: `logistic(x)`, which is `1 / (1 + exp(-x))` |
 
+## Reductions
+
+Module: `torch_stablehlo.lower.reduce`, with the submodule `reduction`.
+
+### Sums, extrema, and logic
+
+| op                           | definition                 | StableHLO                                                                                                                                         |
+| ---------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sum`, `sum.dim_IntList`     | `torch._refs.sum`          | `stablehlo.reduce` by `add` in the result dtype, accumulating bf16 and f16 in f32                                                                 |
+| `prod`, `prod.dim_int`       | `torch._refs.prod`         | `reduce` by `multiply`, accumulating bf16 and f16 in f32                                                                                          |
+| `mean`, `mean.dim`           | `torch._refs.mean`         | in f32: `sum(x) / n`, with the input converted once to the computation dtype                                                                      |
+| `amax`, `amin`               | `torch._refs.amax`, `amin` | `reduce` by `maximum` or `minimum`, from `-inf`, `inf`, or the integer bound                                                                      |
+| `max`, `min`                 | ATen kernel                | `reduce` by `maximum` or `minimum` over every dim                                                                                                 |
+| `any`, `any.dim`, `any.dims` | `torch._refs.any`          | `reduce` by `maximum` of `x != 0`, as ui8 for a ui8 input                                                                                         |
+| `all`, `all.dim`, `all.dims` | `torch._refs.all`          | `reduce` by `minimum` of `x != 0`, as ui8 for a ui8 input                                                                                         |
+| `argmax`, `argmin`           | ATen kernel                | a two-operand `reduce` of `(x, iota)`, giving the first max or min, with NaN ranked above every number                                            |
+| `max.dim`, `min.dim`         | ATen kernel                | as `argmax` and `argmin`, also returning the value                                                                                                |
+| `hash_tensor`                | ATen kernel                | `reduce` by `xor` of the bits as ui64: floats through f64, signed integers sign-extended to 64 bits, and unsigned integers and bool zero-extended |
+| `_aminmax`, `_aminmax.dim`   | ATen kernel `aminmax`      | `(amin, amax)`: `reduce` by `minimum` and `maximum` over `dim`, or over every dim when none is given                                              |
+
 ## Shapes
 
 Module: `torch_stablehlo.lower.tensor`, with the submodules `shape` and `scalar`.
