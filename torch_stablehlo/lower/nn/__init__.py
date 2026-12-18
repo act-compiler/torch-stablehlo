@@ -3,6 +3,7 @@
 from . import (  # noqa: F401
     attention,
     distance,
+    distance_backward,
     flex,
     multihead,
     norm,
