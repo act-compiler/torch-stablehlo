@@ -62,4 +62,6 @@ FP4_OPS = (
     *DATA_MOVEMENT_OPS,
     torch.ops.aten._scaled_mm.default,
     torch.ops.aten._scaled_mm_v2.default,
+    torch.ops.aten._scaled_grouped_mm.default,
+    torch.ops.aten._scaled_grouped_mm_v2.default,
 )
