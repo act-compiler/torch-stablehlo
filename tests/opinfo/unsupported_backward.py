@@ -221,7 +221,6 @@ JOINT = {
     'fft.rfft': [(RuntimeError, COMPLEX_SLICE)],
     'fft.rfft2': [(RuntimeError, COMPLEX_SLICE)],
     'fft.rfftn': [(RuntimeError, COMPLEX_SLICE)],
-    'flex_attention.simple': [(NI, 'an op with no lowering')],
     'istft': [(RuntimeError, COMPLEX_SLICE)],
     'linalg.cholesky': [(IndexError, 'PyTorch: makes no joint graph over an effect token')],
     'linalg.eig': [(ValueError, 'PyTorch: makes no joint graph over an effect token')],
