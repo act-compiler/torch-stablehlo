@@ -149,7 +149,7 @@ Module: `torch_stablehlo.lower.elementwise`.
 
 ## Reductions
 
-Module: `torch_stablehlo.lower.reduce`, with the submodule `reduction`.
+Module: `torch_stablehlo.lower.reduce`, with the submodules `reduction` and `scan`.
 
 ### Sums, extrema, and logic
 
@@ -166,6 +166,14 @@ Module: `torch_stablehlo.lower.reduce`, with the submodule `reduction`.
 | `max.dim`, `min.dim`         | ATen kernel                | as `argmax` and `argmin`, also returning the value                                                                                                |
 | `hash_tensor`                | ATen kernel                | `reduce` by `xor` of the bits as ui64: floats through f64, signed integers sign-extended to 64 bits, and unsigned integers and bool zero-extended |
 | `_aminmax`, `_aminmax.dim`   | ATen kernel `aminmax`      | `(amin, amax)`: `reduce` by `minimum` and `maximum` over `dim`, or over every dim when none is given                                              |
+
+### Scans
+
+| op                              | definition                      | StableHLO                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cumsum`, `cumprod`             | `torch._refs.cumsum`, `cumprod` | a `reduce_window` prefix scan, or a masked `reduce` along a dynamic dimension, by `add` or `multiply`, accumulated in f32 with each cumulative value converted once                                                                                                                                                                                            |
+| `logcumsumexp`, `_logcumsumexp` | ATen kernel                     | in f32: a prefix scan by `max + log1p(exp(min - max))`, which gives that infinity for two equal infinities, with complex values ordered by their real parts; for two equal `+inf` real parts, `log(exp(min) + exp(max))`, with each part of an infinite exponential 0 where its cosine or sine is 0, and the logarithm's modulus infinite where either part is |
+| `cummax`, `cummin`              | ATen kernel                     | a two-operand prefix scan of `(x, iota)`: a NaN persists once seen, and ties take the later index                                                                                                                                                                                                                                                              |
 
 ## Indexing
 

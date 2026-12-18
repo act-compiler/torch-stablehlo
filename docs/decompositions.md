@@ -44,6 +44,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `diag_embed`                 | `arange`, `arange.start`, `cat`, `eq.Tensor`, `permute`, `scalar_tensor`, `unsqueeze`, `view`, `where.self`, `zeros` |
 | `eye`                        | `_to_copy`, `arange`, `eq.Tensor`, `unsqueeze`                                                                       |
 | `block_diag`                 | `cat`, `view`, `zeros`                                                                                               |
+| `linalg_vander`              | `cat`, `cumprod`, `expand`, `new_ones`, `unsqueeze`                                                                  |
 
 ## Indexing
 
