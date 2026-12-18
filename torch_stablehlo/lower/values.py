@@ -1,6 +1,6 @@
 """Helpers that the lowerings share: iotas, transposes, elementwise ops, and loops."""
 
-from ..builder import region, shlo, static, tensor_type
+from ..builder import dtype_of, region, shlo, static, tensor_type
 from ..dtypes import I64
 
 
@@ -19,6 +19,13 @@ def transposed(v, perm):
 # Elementwise ops on values of the same shape
 def mul(a, b):
     return shlo.MulOp(a, b).result
+
+
+def conj(x):
+    """The complex conjugate of `x`, `re - i im`, or `x` itself when real."""
+    if not dtype_of(x).is_complex:
+        return x
+    return shlo.ComplexOp(shlo.RealOp(x).result, shlo.NegOp(shlo.ImagOp(x).result).result).result
 
 
 def scoped(B, bodies, *types):
