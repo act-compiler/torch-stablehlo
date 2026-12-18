@@ -110,9 +110,15 @@ Module: `torch_stablehlo.lower.elementwise`.
 
 ### Activations
 
-| op        | definition            | StableHLO                                           |
-| --------- | --------------------- | --------------------------------------------------- |
-| `sigmoid` | `torch._refs.sigmoid` | in f32: `logistic(x)`, which is `1 / (1 + exp(-x))` |
+| op            | definition                              | StableHLO                                                                                                                                          |
+| ------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sigmoid`     | `torch._refs.sigmoid`                   | in f32: `logistic(x)`, which is `1 / (1 + exp(-x))`                                                                                                |
+| `gelu`        | `torch._refs.nn.functional.gelu`        | in f32: `x * 0.5 * (1 + erf(x * sqrt(1/2)))`                                                                                                       |
+| `gelu` tanh   | `torch._refs.nn.functional.gelu`        | in f32: `x * 0.5 * (1 + tanh(sqrt(2 / pi) * (x + 0.044715 * x^3)))`                                                                                |
+| `hardsigmoid` | `torch._refs.nn.functional.hardsigmoid` | in f32: `clamp(x / 6 + 0.5, 0, 1)`                                                                                                                 |
+| `leaky_relu`  | `torch._refs.nn.functional.leaky_relu`  | in f32: `x` where `x > 0`, else `x * negative_slope`                                                                                               |
+| `elu`         | `torch._refs.nn.functional.elu`         | in f32: `x * scale` where `x > 0`, else `(alpha * scale) * expm1(x * input_scale)`                                                                 |
+| `glu_jvp`     | ATen kernel                             | in f32: `da * s + glu * (db - s * db)` with `s = 1 / (1 + exp(-b))`, where `b` is the second half of `x`, and `da` and `db` are the halves of `dx` |
 
 ## Reductions
 

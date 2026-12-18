@@ -33,7 +33,8 @@ This page lists what the exported module leaves out, and where its results diffe
 
 ### Where both kernels depart from the definition
 
-| case                                                  | PyTorch kernels                                                    | exported module                                              | followed                      |
-| ----------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------- |
-| `linspace` with an integer dtype and non-integer ends | both kernels truncate the ends to integers, then step between them | each point stepped between the ends as given, then truncated | `torch._refs`: the definition |
-| `linspace` in bf16                                    | both kernels compute the step and each point in bf16               | each point in f32, rounded once                              | `torch._refs`: the definition |
+| case                                                        | PyTorch kernels                                                    | exported module                                              | followed                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------- |
+| `linspace` with an integer dtype and non-integer ends       | both kernels truncate the ends to integers, then step between them | each point stepped between the ends as given, then truncated | `torch._refs`: the definition |
+| `linspace` in bf16                                          | both kernels compute the step and each point in bf16               | each point in f32, rounded once                              | `torch._refs`: the definition |
+| `softshrink`, a negative input or -0 with `abs(x) <= lambd` | +0 from both kernels                                               | -0, from `x * 0`                                             | `torch._refs`: the definition |

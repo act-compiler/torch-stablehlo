@@ -22,6 +22,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `tensordot`           | `dot`, `mm`, `mul.Tensor`, `permute`, `squeeze`, `sum`, `sum.dim_IntList`, `view` |
 | `outer`               | `mul.Tensor`, `view`                                                              |
 | `kron`                | `_unsafe_view`, `mul.Tensor`                                                      |
+| `_addmm_activation`   | `add.Tensor`, `gelu`, `mm`, `mul.Tensor`                                          |
 | `linalg_matrix_power` | `_to_copy`, `arange`, `clone`, `copy`, `eq.Tensor`, `mm`, `unsqueeze`             |
 
 ## Shapes
@@ -53,6 +54,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | --------------- | ------------------------------------------------------------------------------------------------------ |
 | `relu6`         | `hardtanh`                                                                                             |
 | `celu`          | `expm1`, `gt.Scalar`, `where.self`                                                                     |
+| `selu`          | `elu`                                                                                                  |
 | `threshold`     | `le.Scalar`, `scalar_tensor`, `where.self`                                                             |
 | `softshrink`    | `abs`, `gt.Scalar`, `mul.Tensor`, `sign`, `sub.Tensor`, `where.self`                                   |
 | `hardshrink`    | `abs`, `le.Scalar`, `scalar_tensor`, `where.self`                                                      |
