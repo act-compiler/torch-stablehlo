@@ -50,6 +50,10 @@ def mul(a, b):
     return shlo.MulOp(a, b).result
 
 
+def div(a, b):
+    return shlo.DivOp(a, b).result
+
+
 def select(c, a, b):
     return shlo.SelectOp(c, a, b).result
 
