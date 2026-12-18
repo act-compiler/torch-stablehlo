@@ -15,13 +15,20 @@ TORCH_DECOMP_OPS = (
     torch.ops.aten.addmm.dtype,
 )
 
+# Extra entries: each op mapped to the ATen op, composite, or kernel that defines it
+EXTRA_DECOMPOSITIONS = {
+    torch.ops.aten._efficientzerotensor.default: torch.ops.aten.zeros.default,
+}
+
 
 def table():
     """The decomposition table, without the ops that have a lowering.
 
-    It merges PyTorch's default table, `TORCH_DECOMP_OPS`, `_stack`, and `out_dtype`.
+    It merges PyTorch's default table, `EXTRA_DECOMPOSITIONS`, `TORCH_DECOMP_OPS`, `_stack`, and
+    `out_dtype`.
     """
     table = torch.export.default_decompositions()
+    table.update(EXTRA_DECOMPOSITIONS)
     for op in TORCH_DECOMP_OPS:
         table[op] = torch._decomp.decomposition_table[op]
     # `_stack` by `torch._refs.stack`
