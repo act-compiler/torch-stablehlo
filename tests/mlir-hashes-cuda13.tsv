@@ -7396,6 +7396,12 @@ tests/ops/index/test_views.py::test_views_dynamic[narrow_copy_size_start-float32
 tests/ops/index/test_views.py::test_views_dynamic[select_scatter_negative-float32]	8bf912252becda3c9e71031408eded6654a5e7a0c060e905ec630604a0e954a1	aten.select_scatter.default
 tests/ops/index/test_views.py::test_views_dynamic[slice_step_size_start-float32]	b4b95202a0c4422f6ae1e4ba83f3f178077b7573ac0414b183ea41b560094fd7	add,aten.slice.Tensor,aten.sym_size.int
 tests/ops/linalg/test_grouped_mm.py::test_grouped_mm[grouped_mm_batched-bfloat16]	ab7adfd851902d1653d549fcc06f169d5f25ad8be45bf0b4164942b9cbe4a6ab	aten._grouped_mm.default
+tests/ops/linalg/test_grouped_mm.py::test_grouped_mm[scaled_grouped_mm_columns-float8_e4m3fn]	7be63f0b031e720285ee360c3a4dabde4e357d0b5a7243e773e7bc9e7a322b86	aten._scaled_grouped_mm.default,aten.transpose.int
+tests/ops/linalg/test_grouped_mm.py::test_grouped_mm[scaled_grouped_mm_inner-float8_e4m3fn]	2f5ff9d69245149e2bd964f4fe47cae84493ccfa4308b86488fe4c9a37fe6edb	aten._scaled_grouped_mm.default,aten.transpose.int
+tests/ops/linalg/test_grouped_mm.py::test_grouped_mm[scaled_grouped_mm_mxfp8_inner-float8_e4m3fn]	-	aten._scaled_grouped_mm_v2.default,aten.transpose.int
+tests/ops/linalg/test_grouped_mm.py::test_grouped_mm[scaled_grouped_mm_v1_mxfp8-float8_e4m3fn]	-	aten._scaled_grouped_mm.default,aten.transpose.int
+tests/ops/linalg/test_grouped_mm.py::test_grouped_mm[scaled_grouped_mm_v2_bias-float8_e4m3fn]	-	aten._scaled_grouped_mm_v2.default,aten.transpose.int
+tests/ops/linalg/test_grouped_mm.py::test_grouped_mm[scaled_grouped_mm_v2_contraction_dim-float8_e4m3fn]	-	aten._scaled_grouped_mm_v2.default,aten.transpose.int
 tests/ops/linalg/test_int_mm.py::test_int_mm[convert_weight_to_int4pack-bfloat16]	-	aten._convert_weight_to_int4pack.default
 tests/ops/linalg/test_int_mm.py::test_int_mm[convert_weight_to_int4pack_for_cpu-bfloat16]	-	aten._convert_weight_to_int4pack_for_cpu.default
 tests/ops/linalg/test_int_mm.py::test_int_mm[dyn_quant_matmul_4bit-bfloat16]	-	aten._dyn_quant_matmul_4bit.default
