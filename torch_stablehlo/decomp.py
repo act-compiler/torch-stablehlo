@@ -10,6 +10,7 @@ from torch._library.utils import lookup_op
 from torch.fx.experimental.proxy_tensor import ProxyTorchDispatchMode
 
 from . import lower
+from .builder import opmath
 from .lower import optim
 
 # Ops outside the default table that PyTorch decomposes in `torch._decomp`
@@ -22,12 +23,21 @@ TORCH_DECOMP_OPS = (
     torch.ops.aten.view_copy.dtype,
 )
 
+
+def weight_norm_backward(gy, v, g, norms, dim):
+    """ATen's `_weight_norm_differentiable_backward` in the opmath type, rounded once."""
+    wide = [t.to(opmath(v.dtype)) for t in (gy, v, g, norms)]
+    grads = torch.ops.aten._weight_norm_differentiable_backward.default(*wide, dim)
+    return tuple(t.to(v.dtype) for t in grads)
+
+
 # Extra entries: each op mapped to the ATen op, composite, or kernel that defines it
 EXTRA_DECOMPOSITIONS = {
     torch.ops.aten._efficientzerotensor.default: torch.ops.aten.zeros.default,
     torch.ops.aten._scaled_dot_product_attention_math_for_mps.default: (
         torch.ops.aten._scaled_dot_product_attention_math.default
     ),
+    torch.ops.aten._weight_norm_interface_backward.default: weight_norm_backward,
 }
 
 
