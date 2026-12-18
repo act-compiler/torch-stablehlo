@@ -59,14 +59,20 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `_unsafe_index.Tensor`  | `index.Tensor`                                                                  |
 | `one_hot`               | `_to_copy`, `all`, `arange`, `eq.Tensor`, `ge.Scalar`, `lt.Scalar`, `unsqueeze` |
 
-## Softmax and attention
+## Norms, softmax, and attention
 
 | op                                   | decomposes to                                                                                                          |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `layer_norm`                         | `native_layer_norm`                                                                                                    |
+| `group_norm`                         | `native_group_norm`                                                                                                    |
+| `instance_norm`                      | `_native_batch_norm_legit_functional`, `alias`, `copy`, `mean.dim`, `repeat`, `view`                                   |
 | `softmax.int`                        | `_softmax`                                                                                                             |
 | `log_softmax.int`                    | `_log_softmax`                                                                                                         |
 | `_safe_softmax`                      | `_softmax`, `all.dim`, `eq.Scalar`, `where.self`, `zeros_like`                                                         |
 | `_scaled_dot_product_attention_math` | `_softmax`, `all.dim`, `bmm`, `eq.Scalar`, `expand`, `mul.Scalar`, `transpose.int`, `view`, `where.self`, `zeros_like` |
+| `_batch_norm_no_update`              | `_to_copy`, `add.Tensor`, `empty.memory_format`, `mul.Tensor`, `new_zeros`, `rsqrt`, `sub.Tensor`, `unsqueeze`         |
+| `native_batch_norm`, not training    | `_native_batch_norm_legit_no_training`                                                                                 |
+| `batch_norm_backward`, training      | `mul.Tensor`, `sub.Tensor`, `sum.dim_IntList`, `unsqueeze`                                                             |
 
 ## Activations
 
