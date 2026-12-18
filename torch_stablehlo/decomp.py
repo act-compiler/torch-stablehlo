@@ -33,6 +33,39 @@ def weight_norm_backward(gy, v, g, norms, dim):
     return tuple(t.to(v.dtype) for t in grads)
 
 
+def affine_grid_generator(theta, size, align_corners):
+    """PyTorch's decomposition, each spatial size of 1 computed at 3 and narrowed to the middle.
+
+    For a size of 1, PyTorch's decomposition builds its one point, at 0, with `torch.tensor`, which
+    `torch.export` does not trace as functional.
+    """
+    wide = [*size[:2], *(3 if n == 1 else n for n in size[2:])]
+    op = torch.ops.aten.affine_grid_generator.default
+    grid = torch._decomp.decomposition_table[op](theta, wide, align_corners)
+    for dim, n in enumerate(size[2:], 1):
+        grid = grid.narrow(dim, 1, 1) if n == 1 else grid
+    return grid
+
+
+def base_grid(like, h, w):
+    """cuDNN's homogeneous grid of `h` by `w` points from -1 to 1, row-major, a size of 1 at -1."""
+    steps = [torch.linspace(-1, 1, n, dtype=like.dtype, device=like.device) for n in (h, w)]
+    y, x = torch.meshgrid(*steps, indexing='ij')
+    return torch.stack([x, y, torch.ones_like(x)], -1).reshape(1, h * w, 3)
+
+
+def cudnn_affine_grid(theta, n, c, h, w):
+    """cuDNN's affine grid: the base grid transformed by each `theta`."""
+    base = base_grid(theta, h, w).expand(n, -1, -1)
+    return (base @ theta.transpose(1, 2)).reshape(n, h, w, 2)
+
+
+def cudnn_affine_grid_backward(gy, n, c, h, w):
+    """The gradient of `cudnn_affine_grid` with respect to `theta`."""
+    base = base_grid(gy, h, w).expand(n, -1, -1)
+    return gy.reshape(n, h * w, 2).transpose(1, 2) @ base
+
+
 # Extra entries: each op mapped to the ATen op, composite, or kernel that defines it
 EXTRA_DECOMPOSITIONS = {
     torch.ops.aten._efficientzerotensor.default: torch.ops.aten.zeros.default,
@@ -40,6 +73,9 @@ EXTRA_DECOMPOSITIONS = {
         torch.ops.aten._scaled_dot_product_attention_math.default
     ),
     torch.ops.aten._weight_norm_interface_backward.default: weight_norm_backward,
+    torch.ops.aten.affine_grid_generator.default: affine_grid_generator,
+    torch.ops.aten.cudnn_affine_grid_generator.default: cudnn_affine_grid,
+    torch.ops.aten.cudnn_affine_grid_generator_backward.default: cudnn_affine_grid_backward,
 }
 
 
