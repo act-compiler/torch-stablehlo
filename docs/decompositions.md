@@ -12,10 +12,11 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Contractions
 
-| op      | decomposes to                |
-| ------- | ---------------------------- |
-| `outer` | `mul.Tensor`, `view`         |
-| `kron`  | `_unsafe_view`, `mul.Tensor` |
+| op       | decomposes to                                           |
+| -------- | ------------------------------------------------------- |
+| `einsum` | `mul.Tensor`, `permute`, `sum.dim_IntList`, `unsqueeze` |
+| `outer`  | `mul.Tensor`, `view`                                    |
+| `kron`   | `_unsafe_view`, `mul.Tensor`                            |
 
 ## Shapes
 
@@ -47,6 +48,15 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `hardswish`     | `add.Tensor`, `clamp`, `div.Tensor`, `mul.Tensor`                                                      |
 | `glu`           | `mul.Tensor`, `sigmoid`, `slice.Tensor`                                                                |
 
+## Losses
+
+| op               | decomposes to                                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| `mse_loss`       | `mean`, `pow.Tensor_Scalar`, `sub.Tensor`, `sum`                                                               |
+| `l1_loss`        | `abs`, `mean`, `sub.Tensor`, `sum`                                                                             |
+| `smooth_l1_loss` | `abs`, `div.Tensor`, `lt.Scalar`, `mean`, `mul.Tensor`, `pow.Tensor_Scalar`, `sub.Tensor`, `sum`, `where.self` |
+| `huber_loss`     | `abs`, `lt.Scalar`, `mean`, `mul.Tensor`, `sub.Tensor`, `sum`, `where.self`                                    |
+
 ## Elementwise math
 
 | op                                     | decomposes to                                                                                                                                                |
@@ -70,3 +80,10 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `rsub.Scalar`               | `sub.Tensor`                                                                                                                                    |
 | `float_power.Tensor_Scalar` | `_to_copy`, `pow.Tensor_Scalar`                                                                                                                 |
 | `special_erfinv`            | `erfinv`                                                                                                                                        |
+
+## Reductions
+
+| op              | decomposes to                  |
+| --------------- | ------------------------------ |
+| `count_nonzero` | `ne.Scalar`, `sum.dim_IntList` |
+| `aminmax`       | `amax`, `amin`                 |
