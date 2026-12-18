@@ -1,3 +1,3 @@
-"""Elementwise lowerings: arithmetic."""
+"""Elementwise lowerings: arithmetic and comparisons."""
 
-from . import binary, unary  # noqa: F401
+from . import binary, compare, unary  # noqa: F401
