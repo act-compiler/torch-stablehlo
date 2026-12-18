@@ -87,6 +87,7 @@ The tested versions are PyTorch 2.14.0 and JAX 0.11.2.
 Each test exports a program and runs it as a StableHLO consumer does, here XLA CPU.
 The passes under `tests/consumer/` legalize `@main` for XLA CPU, XLA CPU runs it, and the test checks the shapes and dtypes of its results.
 No test compares values.
+The CI runs the first three commands on amd64 and arm64.
 
 ### Expected MLIR Hashes
 
