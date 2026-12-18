@@ -436,6 +436,8 @@ Module: `torch_stablehlo.lower.linalg`.
 | `_trilinear`            | ATen composite                                       | in f32: the three inputs unsqueezed at their `expand` dims, multiplied, and summed over `sumdim`                                 |
 | `_grouped_mm`           | ATen composite                                       | 3-D by 3-D, a batched `dot_general`; else one `chlo.ragged_dot`, group `g` spanning `offs[g-1]` to `offs[g]`, accumulated in f32 |
 | `mm.dtype`, `bmm.dtype` | ATen kernel                                          | as `mm` and `bmm`, into the `out_dtype`: bf16 and f16 into f32                                                                   |
+| `_int_mm`               | ATen kernel                                          | `dot_general` of i8 into i32; a ui8 `a` and its i8 `b` both in i32                                                               |
+| `_weight_int8pack_mm`   | ATen kernel                                          | `x` times `w.T` in `x`'s dtype, accumulated in f32, times each column's scale, rounded once                                      |
 
 - `_grouped_mm` groups span `a`'s rows for 2-D by 3-D, `b`'s columns for 3-D by 2-D, and the contracted dim K for 2-D by 2-D.
 - `_grouped_mm` rows or columns past `offs[-1]` are zero.

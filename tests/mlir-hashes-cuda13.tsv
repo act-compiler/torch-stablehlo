@@ -7396,6 +7396,16 @@ tests/ops/index/test_views.py::test_views_dynamic[narrow_copy_size_start-float32
 tests/ops/index/test_views.py::test_views_dynamic[select_scatter_negative-float32]	8bf912252becda3c9e71031408eded6654a5e7a0c060e905ec630604a0e954a1	aten.select_scatter.default
 tests/ops/index/test_views.py::test_views_dynamic[slice_step_size_start-float32]	b4b95202a0c4422f6ae1e4ba83f3f178077b7573ac0414b183ea41b560094fd7	add,aten.slice.Tensor,aten.sym_size.int
 tests/ops/linalg/test_grouped_mm.py::test_grouped_mm[grouped_mm_batched-bfloat16]	ab7adfd851902d1653d549fcc06f169d5f25ad8be45bf0b4164942b9cbe4a6ab	aten._grouped_mm.default
+tests/ops/linalg/test_int_mm.py::test_int_mm[convert_weight_to_int4pack-bfloat16]	-	aten._convert_weight_to_int4pack.default
+tests/ops/linalg/test_int_mm.py::test_int_mm[convert_weight_to_int4pack_for_cpu-bfloat16]	-	aten._convert_weight_to_int4pack_for_cpu.default
+tests/ops/linalg/test_int_mm.py::test_int_mm[dyn_quant_matmul_4bit-bfloat16]	-	aten._dyn_quant_matmul_4bit.default
+tests/ops/linalg/test_int_mm.py::test_int_mm[dyn_quant_pack_4bit_weight-bfloat16]	-	aten._dyn_quant_pack_4bit_weight.default
+tests/ops/linalg/test_int_mm.py::test_int_mm[int_mm-uint8]	c3b732cd7ab0aadc16d8c511ab5f945ed78c05fcd876d9f973fedf867357e67f	aten._int_mm.default
+tests/ops/linalg/test_int_mm.py::test_int_mm[mixed_dtypes_linear-float16]	-	-
+tests/ops/linalg/test_int_mm.py::test_int_mm[weight_int4pack_mm-bfloat16]	-	aten._weight_int4pack_mm.default
+tests/ops/linalg/test_int_mm.py::test_int_mm[weight_int4pack_mm_for_cpu-bfloat16]	-	aten._weight_int4pack_mm_for_cpu.default
+tests/ops/linalg/test_int_mm.py::test_int_mm[weight_int4pack_mm_with_scales_and_zeros-bfloat16]	-	aten._weight_int4pack_mm_with_scales_and_zeros.default
+tests/ops/linalg/test_int_mm.py::test_int_mm[weight_int8pack_mm-bfloat16]	d1895fb05521a1d421cc2c247bd8e926ca7b7238d037d89ed758736e35cff0eb	aten._weight_int8pack_mm.default
 tests/ops/linalg/test_mm_dtype.py::test_mm_dtype[addmm_dtype-bfloat16]	2f53ff3258818a1edc5beaaabb9bb411ed8dbfe3087b30ee8a5497384f9f16ac	aten._to_copy.default,aten.add.Tensor,aten.mm.dtype,aten.mul.Tensor
 tests/ops/linalg/test_mm_dtype.py::test_mm_dtype[bmm_dtype-bfloat16]	671621669c98366a40e529bb7481ece715f6daff76f8de3b1a47752d0e212657	aten.bmm.dtype
 tests/ops/linalg/test_options.py::test_options[addmm_beta_zero-float32]	0a9c6de547d78f38647c2176cf1a00c7d6b655f4b56520b0b999fd1df8aa475b	aten.addmm.default

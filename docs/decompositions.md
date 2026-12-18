@@ -193,6 +193,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Others
 
-| op                     | decomposes to                             |
-| ---------------------- | ----------------------------------------- |
-| `_efficientzerotensor` | `zeros`, by `decomp.EXTRA_DECOMPOSITIONS` |
+| op                     | decomposes to                                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `out_dtype`            | its dense definition: the op in the promoted dtype, then `_to_copy`; on CUDA an int8 `mm` into int32 as `_int_mm` |
+| `_efficientzerotensor` | `zeros`, by `decomp.EXTRA_DECOMPOSITIONS`                                                                         |
