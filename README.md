@@ -69,6 +69,44 @@ The error lists each such op with its node count and its first node.
 `export` issues a `UserWarning` of the form `<what>: <choice>` for each choice it makes on the program's behalf.
 Such a choice is a storage dtype.
 
+## Testing
+
+```bash
+ruff format --check
+ruff check
+python -m pytest -n auto tests
+python -m pytest -n auto --gpu tests
+```
+
+The commands need the `test` extra, which the development install above includes.
+The tested versions are PyTorch 2.14.0 and JAX 0.11.2.
+
+- `-n auto`: one pytest-xdist worker per core, each limited to its share of PyTorch and XLA CPU threads.
+- `--gpu`: builds each program and its inputs on CUDA before `torch.export`, so `torch.export` traces the ops that PyTorch dispatches on CUDA.
+
+Each test exports a program and runs it as a StableHLO consumer does, here XLA CPU.
+The passes under `tests/consumer/` legalize `@main` for XLA CPU, XLA CPU runs it, and the test checks the shapes and dtypes of its results.
+No test compares values.
+
+### Expected MLIR Hashes
+
+Each test records the SHA-256 of the MLIR it emits, and the ops whose lowerings it ran.
+`tests/mlir-hashes-cpu.tsv` holds the expected line of each test, and `tests/mlir-hashes-cuda13.tsv` those of a `--gpu` run on CUDA 13.
+
+- A run fails if a test that ran has a different line, or no expected line.
+  - A test with an expected line that did not run is not a failure: a run may select a subset.
+- Each run writes its own record to `out/mlir-hashes-cpu.tsv`, or `out/mlir-hashes-cuda<major>.tsv` under `--gpu`, and prints up to 20 changed or new test ids.
+- The expected files are recorded on arm64.
+
+To accept a change in the emitted MLIR, run every test with `--accept-hashes`, which passes the session despite differences.
+Then copy the record over the expected file, and review the diff:
+
+```bash
+python -m pytest -n auto --accept-hashes tests
+cp out/mlir-hashes-cpu.tsv tests/
+git diff tests/mlir-hashes-cpu.tsv
+```
+
 ## Documentation
 
 - `docs/lowerings.md`: each ATen op that torch-stablehlo lowers, the PyTorch definition it follows, and the StableHLO it emits

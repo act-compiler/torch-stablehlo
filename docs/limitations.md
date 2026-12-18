@@ -6,15 +6,16 @@ This page lists what torch-stablehlo does not support, and what it does not impl
 
 - In each case, `export` raises `NotImplementedError`, or PyTorch rejects the program before `torch_stablehlo.export` runs.
 
-| op or case                                                                           | reason                                                  |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| `narrow` with a tensor start                                                         | `torch.export` rejects a data-dependent start           |
-| `item` of a complex tensor                                                           | `torch.export` has no fake `item()` of a complex tensor |
-| a TorchBind object input (`CUSTOM_OBJ`)                                              | StableHLO has no opaque object type                     |
-| an output that is neither a tensor nor a Python or symbolic scalar, such as a string | StableHLO has no value of its type                      |
-| an op whose side effect feeds no output                                              | the export would drop the side effect                   |
-| an fp4 operand of any op other than the data movement ops                            | PyTorch defines no fp4 arithmetic or cast               |
-| a bits-dtype operand of any op other than the data movement ops                      | PyTorch defines no arithmetic on bits dtypes            |
+| op or case                                                                           | reason                                                                                                                                                    |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `narrow` with a tensor start                                                         | `torch.export` rejects a data-dependent start                                                                                                             |
+| `item` of a complex tensor                                                           | `torch.export` has no fake `item()` of a complex tensor                                                                                                   |
+| a TorchBind object input (`CUSTOM_OBJ`)                                              | StableHLO has no opaque object type                                                                                                                       |
+| an output that is neither a tensor nor a Python or symbolic scalar, such as a string | StableHLO has no value of its type                                                                                                                        |
+| `slice_inverse`, `_make_dual`, and `_copy_from`                                      | `torch.export` rejects them: `slice_inverse` is a view of two tensor arguments, `_make_dual` needs a forward AD level, and `_copy_from` has no CPU kernel |
+| an op whose side effect feeds no output                                              | the export would drop the side effect                                                                                                                     |
+| an fp4 operand of any op other than the data movement ops                            | PyTorch defines no fp4 arithmetic or cast                                                                                                                 |
+| a bits-dtype operand of any op other than the data movement ops                      | PyTorch defines no arithmetic on bits dtypes                                                                                                              |
 
 ## Not yet implemented
 
