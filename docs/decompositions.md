@@ -32,6 +32,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `stack`                      | `cat`, `unsqueeze`, `view`                                                                                           |
 | `_stack`                     | `cat`, `view`                                                                                                        |
+| `view_copy.dtype`            | `clone`, `view.dtype`                                                                                                |
 | `tile`                       | `repeat`                                                                                                             |
 | `rot90`                      | `flip`, `transpose.int`                                                                                              |
 | `pixel_shuffle`              | `_unsafe_view`, `clone`, `permute`, `view`                                                                           |

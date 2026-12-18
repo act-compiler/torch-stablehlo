@@ -7329,6 +7329,7 @@ tests/opinfo/test_opinfo_backward.py::test_opinfo_backward[zero_-bfloat16-step]	
 tests/opinfo/test_opinfo_backward.py::test_opinfo_backward[zero_-complex64-step]	e60e1f9317ba7af85473bb261267a2f38654e25121426a44d0f20de9444f3942	aten._conj.default,aten.add.Tensor,aten.alias.default,aten.arange.default,aten.clone.default,aten.eq.Scalar,aten.expand.default,aten.mul.Tensor,aten.new_zeros.default,aten.ones_like.default,aten.select.int,aten.sum.default,aten.unsqueeze.default,aten.view.default,aten.view_as_complex.default,aten.view_as_real.default,aten.where.self,aten.zeros_like.default
 tests/opinfo/test_opinfo_backward.py::test_opinfo_backward[zero_-float32-step]	b05af669d1d04d1af0079821ecbfa7324030385de6723950946831f0085c4d3f	aten.add.Tensor,aten.alias.default,aten.clone.default,aten.expand.default,aten.mul.Tensor,aten.ones_like.default,aten.sum.default,aten.zeros_like.default
 tests/ops/elementwise/test_backward.py::test_complex_scalar_gradient	7a21ec64045bc2863ec9c677504091b18d58445de806d44cfa867984f4c8e194	aten._conj.default,aten.abs.default,aten.div.Tensor,aten.eq.Scalar,aten.expand.default,aten.full_like.default,aten.mul.Tensor,aten.scalar_tensor.default,aten.select.int,aten.sum.dim_IntList,aten.view_as_real.default,aten.where.self
+tests/ops/elementwise/test_complex_upcast.py::test_complex_upcast[view_bcomplex32]	51a09a0bbf6b75d60a60fe12a009ac90e643c02b2462b26eba6a6256a289674e	aten.detach.default,aten.view.dtype
 tests/ops/elementwise/test_fused.py::test_fused[add_relu-float32]	15fbbbb03cd0880eef8872ac629b427525ace14f20c67af27fae38b2f76ae534	aten._add_relu.Tensor
 tests/ops/elementwise/test_fused.py::test_fused[add_relu_bfloat16-bfloat16]	-	aten._add_relu.Tensor
 tests/ops/elementwise/test_fused.py::test_fused[add_relu_int-int64]	1ed559f52d78d5458519f2c3dae4881742cca67df1d4bd9c458177152091ec45	aten._add_relu.Tensor
@@ -7363,6 +7364,11 @@ tests/ops/reduce/test_reduce.py::test_reduce[aminmax_legacy_dim-float32]	0c3574d
 tests/ops/reduce/test_reduce.py::test_reduce[hash_tensor_mode-float32]	-	aten.hash_tensor.default
 tests/ops/reduce/test_reduce.py::test_reduce_dynamic[argmax_all-float32]	b0f29e845a385739c8348e1a8d1bb7161c4447843f019cf6dd37a8c0dd8aef55	aten.argmax.default
 tests/ops/reduce/test_reduce.py::test_reduce_dynamic[min_dim-float32]	57570da774c78f5334ba9657d785cdadff45c9bc20b9b8c9196393e8154ead9d	aten.min.dim,getitem
+tests/ops/tensor/test_bitcast.py::test_bitcast[view_float32-float32]	168bfcd8369342dc01f4d73afcca769aa668974505d673a83d47f22399fc0be0	aten.detach.default,aten.view.dtype
+tests/ops/tensor/test_bitcast.py::test_bitcast[view_float4_e2m1fn_x2-uint8]	dba8dbf1d8ecef4334c6198849bbac63d3706eef161c77e1b81011b0f7ae7a23	aten.detach.default,aten.view.dtype
+tests/ops/tensor/test_bitcast.py::test_bitcast[view_int32-uint8]	92ede3ad27bd3dfcb35bdacd687c3d297f69684fe4c95942778b685a1552e45d	aten.detach.default,aten.view.dtype
+tests/ops/tensor/test_bitcast.py::test_bitcast[view_uint8-float32]	950d7438b579e93423e2fdf1b22d98d279c5527e4cea422354ed2e1ae642f34a	aten.detach.default,aten.view.dtype
+tests/ops/tensor/test_bits.py::test_bits_computed_raises	-	aten.detach.default,aten.view.dtype
 tests/ops/tensor/test_create.py::test_create[linspace_one_complex-float32]	ed566d8de7469a9328819520e7079f3d4bb99c722adab1bd1e50c3a4d190cffa	aten.linspace.Tensor_Tensor
 tests/ops/tensor/test_create.py::test_create[logspace_complex-complex128]	927170d16186f735c6cd708159716e7ea2adfe6dc993f08e0dd6af1aa18085a1	aten.logspace.default
 tests/ops/tensor/test_create.py::test_create[new_zeros_with_same_feature_meta-float16]	4ca55580022f68cd15085d0f98e74bef5e6ae30ebdcd5632118068198f72a301	aten._new_zeros_with_same_feature_meta.default
@@ -7382,6 +7388,7 @@ tests/ops/tensor/test_create.py::test_create_dynamic[full_size_shift-float32]	3b
 tests/ops/tensor/test_create.py::test_create_dynamic[resize_from_static-float32]	59f9bcde26eca21de63cb1ae6340b9f0b79a0e7796c7495882b2a656390b5dd1	add,aten.resize.default,aten.sym_size.int
 tests/ops/tensor/test_create.py::test_create_dynamic[resize_to_static-float32]	4228b9f3394bd74f46961f97bdc2784a13cee162587675835896b397382d2b1d	aten.resize.default
 tests/ops/tensor/test_decomposed.py::test_decomposed[addmm_activation-float16]	71fed6bb95611ae2de0a549714704f6c1faa0d657aa9e5376bda00166ea1d3ea	aten._to_copy.default,aten.add.Tensor,aten.gelu.default,aten.mm.default,aten.mul.Tensor
+tests/ops/tensor/test_decomposed.py::test_decomposed[view_copy_dtype-float32]	c900e686696e63660ac0bc20ea68b7822e608c7ed7afe063ef376d1820a24235	aten.clone.default,aten.view.dtype
 tests/ops/tensor/test_scalar.py::test_scalar_arithmetic[ceil_float-float32]	5499a397a91af06ec2f7fafe5e1197f902ef5db9bb17085671077595ea8aabcd	aten.sym_size.int,ceil,mul,sym_float
 tests/ops/tensor/test_scalar.py::test_scalar_arithmetic[float_add_sub_neg-float32]	949d698006ccc55c2e202a1cc23cd3904d2f74d110f7555f5fdd1e1a3471e5ed	add,aten.sym_size.int,mul,neg,sub,sym_float
 tests/ops/tensor/test_scalar.py::test_scalar_arithmetic[floor-float32]	1ec9d25629ee56fe055ac9c7c6a25601ebf4cf4315254d77f9e74d43d5557aae	aten.sym_size.int,floor,truediv
@@ -7422,6 +7429,7 @@ tests/ops/tensor/test_shape.py::test_shape_dynamic[unfold-float32]	57d255cca4131
 tests/ops/tensor/test_shape.py::test_shape_unsupported[copy_from-float32]	-	-
 tests/ops/tensor/test_shape.py::test_shape_unsupported[make_dual-float32]	-	-
 tests/ops/tensor/test_shape.py::test_shape_unsupported[slice_inverse-float32]	-	-
+tests/ops/tensor/test_sub_byte_ints.py::test_sub_byte_ints[int2-moved]	5b171eeea327cf5592ed487e9cf412fa76b618bd66c02f6e8648eb8e710f4482	aten.detach.default,aten.flip.default,aten.view.dtype
 tests/test_api.py::test_buffer_mutation	d1ccda95b072ba51d6e8387ffe460c489a25f3fa92e86c81a4e9f365b6e65dbe	aten.add.Tensor,aten.addmm.default,aten.sum.dim_IntList,aten.t.default
 tests/test_api.py::test_effect_raises	-	-
 tests/test_api.py::test_lifted_constants	fa1f853f37334fb920fbf078edd52b64ea92810cbd0af6a13872c1d160f77837	aten.add.Tensor,aten.clone.default,aten.mul.Tensor
