@@ -3,6 +3,7 @@
 import math
 
 from ...builder import shlo, static
+from ...dtypes import I64
 
 
 def numel(B, sizes):
@@ -15,3 +16,10 @@ def numel(B, sizes):
     for s in sizes[1:]:
         n = shlo.MulOp(n, B.sized(s)).result
     return n
+
+
+def splat(B, n, sizes):
+    """Size `n` broadcast to an i64 tensor of shape `sizes`."""
+    if isinstance(n, int):
+        return B.const(n, I64, sizes)
+    return B.broadcast(B.sized(n), sizes)
