@@ -1,4 +1,4 @@
-"""Scatters with `reduce=` or a larger source, and a 0-dim gather index."""
+"""Scatters with `reduce=` or a larger source, `_index_put_impl`, and a 0-dim gather index."""
 
 import pytest
 import torch
@@ -17,6 +17,13 @@ CASES = [
         'scatter_source_larger',
         lambda x, i, s: x.scatter(0, i, s),
         lambda d: (randn(4, 5).to(d), randint(0, 4, 2, 3), randn(4, 5).to(d)),
+        F32,
+    ),
+    # ATen's `_index_put_impl` op, called directly
+    Case(
+        'index_put_impl',
+        lambda x, i, v: torch.ops.aten._index_put_impl(x, [i], v, True, True),
+        lambda d: (randn(5, 4).to(d), randint(0, 5, 3), randn(3, 4).to(d)),
         F32,
     ),
     Case(

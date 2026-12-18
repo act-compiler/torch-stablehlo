@@ -1,4 +1,4 @@
-"""Reductions: extrema, `all`, and `hash_tensor`."""
+"""Reductions: means, extrema, `all`, and `hash_tensor`."""
 
 import torch
 
@@ -10,7 +10,13 @@ S = torch.export.Dim('s')
 ROWS = ({0: S},)
 
 
+def rows(a):
+    """The rows of `a` whose first element is positive: a data-dependent count."""
+    return a[a[:, 0] > 0]
+
+
 CASES = [
+    Case('mean_dynamic_cols', lambda a: rows(a).mean(-1), inputs((8, 16)), F32),
     Case('all_dims', lambda a: (a > -2).all((0, 1)), inputs((4, 8, 16)), F32),
     # `_aminmax`, called directly
     Case('aminmax_legacy', lambda a: torch.ops.aten._aminmax(a), inputs((4, 8)), (torch.bfloat16,)),

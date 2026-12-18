@@ -187,6 +187,19 @@ Module: `torch_stablehlo.lower.index`.
 | `slice_scatter`                          | `torch._decomp.decompositions.slice_scatter` | `dynamic_update_slice` for step 1, else a `scatter` at rows `start + i * step`; a data-dependent start, or one wrapped by a dynamic dimension, as an i64 scalar |
 | `select_scatter`                         | `torch._refs.select_scatter`                 | `dynamic_update_slice` of `src` at `index` along `dim`; a data-dependent index, or one wrapped by a dynamic dimension, as an i64 scalar                         |
 
+### Advanced indexing and masks
+
+| op                                   | definition  | StableHLO                                                                                                                                                                                             |
+| ------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.Tensor`                       | ATen kernel | `gather` at the index tensors, broadcast and stacked, with a negative index wrapped by its dim's size; a bool index among others gives its true coordinates as i64 indices, as in `expandTensors`     |
+| `index.Tensor`, bool                 | ATen kernel | one bool index: its true elements in row-major order, a dynamic count                                                                                                                                 |
+| `index_put`, `_index_put_impl`       | ATen kernel | `scatter` replacing, or adding in f32 with `accumulate`, every duplicate's sum rounded once; a bool index among others as i64 indices, as in `expandTensors`; `_index_put_impl`'s `unsafe` is ignored |
+| `index_put`, `_index_put_impl`, bool | ATen kernel | one bool index: the `i`-th true element takes row `i` of `values`, added in `x`'s dtype with `accumulate`                                                                                             |
+| `nonzero`                            | ATen kernel | the row-major coordinates of each nonzero element, packed by a `scatter` at their running count, a dynamic count                                                                                      |
+| `nonzero_static`                     | ATen kernel | `nonzero`'s first `size` rows, then rows of `fill_value`                                                                                                                                              |
+| `masked_select`                      | ATen kernel | `x` and `mask` broadcast, then the elements where `mask` is true in row-major order, a dynamic count                                                                                                  |
+| `masked_scatter`                     | ATen kernel | `x` and `mask` broadcast, the `i`-th true element taking `src`'s `i`-th element in row-major order                                                                                                    |
+
 ### Views
 
 | op                              | definition                                 | StableHLO                                                                                                                                                                                           |

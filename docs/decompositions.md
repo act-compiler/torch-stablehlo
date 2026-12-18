@@ -47,11 +47,16 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Indexing
 
-| op                   | decomposes to                                                                   |
-| -------------------- | ------------------------------------------------------------------------------- |
-| `take_along_dim`     | `expand`, `gather`, `remainder.Scalar`                                          |
-| `masked_fill.Scalar` | `scalar_tensor`, `where.self`                                                   |
-| `one_hot`            | `_to_copy`, `all`, `arange`, `eq.Tensor`, `ge.Scalar`, `lt.Scalar`, `unsqueeze` |
+| op                      | decomposes to                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `take`                  | `_local_scalar_dense`, `index.Tensor`, `select.int`, `view`                     |
+| `take_along_dim`        | `expand`, `gather`, `remainder.Scalar`                                          |
+| `index_add`             | `index_put`, `mul.Tensor`, `squeeze.dim`, `unsqueeze`                           |
+| `index_copy`            | `index_put`, `squeeze.dim`, `unsqueeze`                                         |
+| `index_fill.int_Scalar` | `clone`, `expand`, `index_put`, `scalar_tensor`, `squeeze.dim`, `unsqueeze`     |
+| `masked_fill.Scalar`    | `scalar_tensor`, `where.self`                                                   |
+| `_unsafe_index.Tensor`  | `index.Tensor`                                                                  |
+| `one_hot`               | `_to_copy`, `all`, `arange`, `eq.Tensor`, `ge.Scalar`, `lt.Scalar`, `unsqueeze` |
 
 ## Activations
 
@@ -133,12 +138,19 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `count_nonzero` | `ne.Scalar`, `sum.dim_IntList`                                                                                |
 | `aminmax`       | `amax`, `amin`                                                                                                |
 
-## Padding
+## Resampling and padding
 
-| op                     | decomposes to                                        |
-| ---------------------- | ---------------------------------------------------- |
-| `pad`, mode `reflect`  | `reflection_pad1d`                                   |
-| `pad`, mode `circular` | `copy`, `new_empty`, `slice.Tensor`, `slice_scatter` |
+| op                              | decomposes to                                                                                                                                               |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `upsample_nearest1d.vec`        | `_to_copy`, `add.Tensor`, `arange`, `index.Tensor`, `mul.Tensor`                                                                                            |
+| `_upsample_nearest_exact2d.vec` | `_to_copy`, `add.Tensor`, `arange`, `index.Tensor`, `mul.Tensor`, `unsqueeze`                                                                               |
+| `upsample_linear1d.vec`         | `_to_copy`, `add.Tensor`, `arange`, `clamp`, `index.Tensor`, `mul.Tensor`, `sub.Tensor`, `view`                                                             |
+| `upsample_bicubic2d.vec`        | `_to_copy`, `add.Tensor`, `arange`, `cat`, `clamp`, `floor`, `index.Tensor`, `mul.Tensor`, `slice.Tensor`, `squeeze.dim`, `sub.Tensor`, `unsqueeze`, `view` |
+| `upsample_trilinear3d.vec`      | `_to_copy`, `add.Tensor`, `arange`, `clamp`, `index.Tensor`, `mul.Tensor`, `sub.Tensor`, `view`                                                             |
+| `pad`, mode `reflect`           | `reflection_pad1d`                                                                                                                                          |
+| `pad`, mode `circular`          | `copy`, `new_empty`, `slice.Tensor`, `slice_scatter`                                                                                                        |
+| `im2col`                        | `add.Tensor`, `arange.start_step`, `constant_pad_nd`, `index.Tensor`, `permute`, `unsqueeze`, `view`                                                        |
+| `col2im`                        | `add.Tensor`, `arange.start_step`, `constant_pad_nd`, `index_put`, `new_zeros`, `permute`, `unsqueeze`, `view`                                              |
 
 ## Others
 

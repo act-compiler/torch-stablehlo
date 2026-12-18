@@ -1,5 +1,6 @@
-"""`put` over a dynamic dimension."""
+"""Indexing over dynamic dimensions, and a bool index combined with an integer index."""
 
+import torch
 from torch.export import Dim
 
 from tests.harness import F32, Case, cases, randint, randn
@@ -8,6 +9,14 @@ from tests.harness import F32, Case, cases, randint, randn
 S = Dim('s', min=2)
 
 DYNAMIC = [
+    Case(
+        'nonzero_static',
+        lambda x: torch.nonzero_static(x, size=4),
+        lambda d: (randn(5, 6).to(d),),
+        F32,
+        (),
+        ({0: S},),
+    ),
     Case(
         'put',
         lambda x, i, v: x.put(i, v),
@@ -18,5 +27,15 @@ DYNAMIC = [
     ),
 ]
 
+CASES = [
+    Case(
+        'bool_beside_index_put',
+        lambda x, m, i: x.index_put((m, i), torch.ones(1, dtype=x.dtype)),
+        lambda d: (randn(5, 6).to(d), randn(5) > 0, randint(0, 6, 1)),
+        F32,
+    ),
+]
+
 
 test_dynamic = cases(DYNAMIC)
+test_mixed = cases(CASES)

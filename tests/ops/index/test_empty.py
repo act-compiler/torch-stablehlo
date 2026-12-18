@@ -5,9 +5,9 @@ import torch
 from tests.harness import F32, Case, cases, randn
 
 
-def none(*sizes):
-    """Zero-valued indices of shape `sizes`."""
-    return torch.zeros(sizes, dtype=torch.int64)
+def none(*sizes, dtype=torch.int64):
+    """Zero-valued indices of shape `sizes`, or an all-false mask for a bool `dtype`."""
+    return torch.zeros(sizes, dtype=dtype)
 
 
 def given(shape, *rest):
@@ -16,7 +16,22 @@ def given(shape, *rest):
 
 
 CASES = [
+    Case('take', torch.take, given((0, 5), none(0)), F32),
     Case('index_select', lambda x, i: x.index_select(0, i), given((4, 3), none(0)), F32),
+    Case('nonzero', torch.nonzero, given((0, 5)), F32),
+    # An all-false mask, and empty values
+    Case(
+        'bool_index_put',
+        lambda x, m, v: x.index_put((m,), v),
+        given((3, 5), none(3, dtype=torch.bool), randn(0, 5)),
+        F32,
+    ),
+    Case(
+        'masked_scatter',
+        lambda x, m, v: x.masked_scatter(m, v),
+        given((0, 5), none(0, 5, dtype=torch.bool), randn(0)),
+        F32,
+    ),
     Case('put', lambda x, i, v: x.put(i, v), given((3, 5), none(0), randn(0)), F32),
 ]
 
