@@ -29,6 +29,11 @@ def abs2(x):
     return add(mul(re, re), mul(im, im))
 
 
+def div_real(x, s):
+    """Divide the real and imaginary parts of complex `x` by real `s`."""
+    return shlo.ComplexOp(div(real(x), s), div(imag(x), s)).result
+
+
 def cabs1(x):
     """LAPACK `CABS1`: `|re| + |im|` for complex `x`, `|x|` for real `x`."""
     if not dtype_of(x).is_complex:
