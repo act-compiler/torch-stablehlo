@@ -6,6 +6,7 @@ import torch
 
 # The dtype of sizes and indices
 I64 = torch.int64
+# The dtype of LU pivots and `info` results
 I32 = torch.int32
 # Dtypes whose opmath type and dot accumulation type are f32
 F32_ACCUMULATED = (torch.bfloat16, torch.float16)
