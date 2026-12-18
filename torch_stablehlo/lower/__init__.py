@@ -13,3 +13,6 @@ def lowers(*targets):
         return fn
 
     return register
+
+
+from . import tensor  # noqa: F401
