@@ -1,10 +1,10 @@
-"""The public API: a symbolic scalar result, and the errors of `export`."""
+"""The public API: the argument and result names, and the errors of `export`."""
 
 import pytest
 import torch
 from torch.export import Dim
 
-from tests.harness import Fn, run_on_device
+from tests.harness import DEVICE, Fn, run_on_device
 from torch_stablehlo import export
 
 
@@ -12,10 +12,52 @@ def exported(module, args):
     return export(torch.export.export(module, args))
 
 
+class Stepped(torch.nn.Module):
+    """A parameter updated in place, outside autograd."""
+
+    def __init__(self):
+        super().__init__()
+        self.step = torch.nn.Parameter(torch.zeros(4))
+
+    def forward(self, x):
+        with torch.no_grad():
+            self.step.add_(1)
+        return x * self.step
+
+
+def test_parameter_mutation():
+    x = torch.randn(2, 4)
+    ex = exported(Stepped(), (x,))
+    assert [(a.name, a.kind) for a in ex.args] == [('step', 'parameter'), ('x', 'input')]
+    assert [(r.name, r.kind) for r in ex.results] == [
+        ('step', 'parameter_mutation'),
+        ('output0', 'output'),
+    ]
+    run_on_device(Stepped(), (x,))
+
+
 def test_size_shift():
     # A dynamic shift count, where a shift above 62 gives 0 or -1
     x, shapes = torch.randn(8, 3), (({0: Dim('s')}, Dim.DYNAMIC),)
     run_on_device(Fn(lambda a, k: a.shape[0] >> k), (x, 2), shapes)
+
+
+class Constants(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.table = torch.arange(8.0)
+
+    def forward(self, x):
+        return x * self.table + torch.tensor([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])
+
+
+def test_lifted_constants():
+    x = torch.randn(3, 8)
+    assert [a.kind for a in exported(Constants(), (x,)).args] == ['constant', 'constant', 'input']
+    # `to` does not move plain tensor attributes.
+    with torch.device(DEVICE):
+        module = Constants()
+    run_on_device(module, (x,))
 
 
 def test_missing_op_lists_every_op():

@@ -46,7 +46,8 @@ pip install -e '.[test]'
 
 ### Exported Module
 
-The ops of `@main` come from the `stablehlo` and `func` dialects.
+The ops of `@main` come from the `stablehlo`, `chlo`, and `func` dialects.
+A `chlo` op appears only where StableHLO has no equivalent op, such as `chlo.erf`.
 
 - **Arguments**: weights, buffers, constants, and inputs are arguments of `@main`, never inlined constants.
   - A weight, buffer, or constant that the program never reads is not an argument.
@@ -60,6 +61,9 @@ The ops of `@main` come from the `stablehlo` and `func` dialects.
   - Its `Arg` keeps PyTorch's shape and dtype.
 - **Storage dtypes**: a dtype that jaxlib's StableHLO lacks, such as `complex32`, is stored in another dtype, as [docs/dtypes.md](docs/dtypes.md) describes.
   - Its `Arg` keeps PyTorch's dtype.
+- **Serialization**: StableHLO's portable artifacts cannot hold `chlo` ops, so run the `chlo-legalize-to-stablehlo` pass before serializing a module that has them.
+  - If an elementwise `chlo` op, such as `chlo.erf`, has a dynamic dimension, first refine the module to static shapes with `stablehlo-refine-arguments` and `stablehlo-refine-shapes`.
+  - Otherwise the legalization leaves `shape` dialect ops in the module.
 
 ### Errors and Warnings
 
