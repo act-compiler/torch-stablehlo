@@ -38,22 +38,13 @@ UNSUPPORTED = (
                 'fft.ifft',
                 'i0',
                 'invoke_quant_packed.simple',
-                'linalg.cond',
-                'linalg.eigh',
-                'linalg.eigvalsh',
                 'linalg.matrix_sqrth',
-                'linalg.pinv',
-                'linalg.pinv.hermitian',
-                'linalg.pinv.singular',
                 'linalg.polar',
-                'linalg.svdvals',
                 'map.nested',
                 'map.simple',
                 'map.triple_nested',
                 'matrix_exp',
                 'nn.functional.linear_cross_entropy.chunked',
-                'norm.nuc',
-                'pinverse',
                 'special.erfcx',
                 'special.i0e',
                 'special.i1',
@@ -79,6 +70,14 @@ UNSUPPORTED = (
         },
     )
     | entries(
+        DataDependentOutputException,
+        dict.fromkeys(
+            ('linalg.svd', 'pca_lowrank', 'svd', 'svd_lowrank'),
+            'PyTorch: the complex gradient checks a data-dependent allclose()',
+        ),
+        C64,
+    )
+    | entries(
         DynamicOutputShapeException,
         {
             'linalg.lstsq': 'torch.export: lstsq has data-dependent output sizes',
@@ -93,14 +92,6 @@ UNSUPPORTED = (
         },
     )
     | {
-        'linalg.svd': [
-            (NI, 'an op with no lowering', F32),
-            (
-                DataDependentOutputException,
-                'PyTorch: the complex gradient checks a data-dependent allclose()',
-                C64,
-            ),
-        ],
         'masked_select': [
             (
                 NI,
@@ -108,32 +99,8 @@ UNSUPPORTED = (
                 C64,
             )
         ],
-        'pca_lowrank': [
-            (NI, 'an op with no lowering', F32),
-            (
-                DataDependentOutputException,
-                'PyTorch: the complex gradient checks a data-dependent allclose()',
-                C64,
-            ),
-        ],
         'sparse.mm.reduce': [(None, SPARSE)],
         'sparse.sampled_addmm': [(None, SPARSE)],
-        'svd': [
-            (NI, 'an op with no lowering', F32),
-            (
-                DataDependentOutputException,
-                'PyTorch: the complex gradient checks a data-dependent allclose()',
-                C64,
-            ),
-        ],
-        'svd_lowrank': [
-            (NI, 'an op with no lowering', F32),
-            (
-                DataDependentOutputException,
-                'PyTorch: the complex gradient checks a data-dependent allclose()',
-                C64,
-            ),
-        ],
         'torch.ops.aten._efficient_attention_forward': [
             (TypeError, 'PyTorch: the meta kernel of its backward op rejects its arguments')
         ],

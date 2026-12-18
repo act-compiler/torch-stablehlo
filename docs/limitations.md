@@ -1,6 +1,6 @@
 # Limitations
 
-This page lists what `torch-stablehlo` does not support, and what it does not implement yet.
+This page lists what `torch-stablehlo` does not support, what it does not implement yet, and where its results follow another algorithm than PyTorch's kernels.
 
 ## Unsupported
 
@@ -77,3 +77,12 @@ This page lists what `torch-stablehlo` does not support, and what it does not im
 | a size expression that `Sizes.expr` has no case for, such as `Where` or `CleanDiv` of `torch.utils._sympy.functions`                           | that case, once `torch.export` produces a program that contains it |
 | `flex_attention`, `flex_attention_backward`, or another op lowered by `lower_fun`, when the function it traces contains an op with no lowering | a lowering of that op                                              |
 | fused `return_debug_mask` with varlen offsets, a dynamic dimension, or more keys than the mask declares                                        | a mapping of the mask in that case                                 |
+
+## Gaps
+
+- These ops export, but their results follow another algorithm than PyTorch's kernels.
+
+| op or case     | gap                                                                                                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `_linalg_eigh` | cyclic Jacobi rotations, where the CPU kernel runs LAPACK's `syevd` and the CUDA kernel `syevj` by default: the same eigenvalues up to rounding, and eigenvectors that may differ in sign or, for a repeated eigenvalue, in basis                 |
+| `_linalg_svd`  | one-sided Jacobi rotations, where the CPU kernel runs LAPACK's `gesdd` and the CUDA kernel `gesvdj` by default: the same singular values up to rounding, and singular vectors that may differ in sign or, for a repeated singular value, in basis |

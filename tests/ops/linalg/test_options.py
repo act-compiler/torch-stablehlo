@@ -1,16 +1,26 @@
 """Factorization options that OpInfo lacks, and `addmm` without its bias term.
 
-The cases cover R alone, no pivoting, and pivots alone.
+The cases cover R alone, values alone, full matrices, tolerances, no pivoting, and pivots alone.
 They also cover Hermitian LDL and a right-hand side with no columns.
 """
 
 import torch
 
-from tests.harness import F32, Case, cases, inputs
+from tests.harness import F32, Case, cases, inputs, randn
 
 CASES = [
     Case('qr_r', lambda x: torch.linalg.qr(x, mode='r'), inputs((5, 3)), F32),
     Case('lu_no_pivot', lambda x: torch.linalg.lu(x, pivot=False), inputs((4, 4)), F32),
+    # Values alone, called directly: the composites request vectors while tracing.
+    Case('eigh_values', lambda x: torch.ops.aten._linalg_eigh(x, 'L', False), inputs((4, 4)), F32),
+    Case('svd_values', lambda x: torch.ops.aten._linalg_svd(x, False, False), inputs((5, 3)), F32),
+    Case('svd_full', lambda x: torch.linalg.svd(x, full_matrices=True), inputs((5, 3)), F32),
+    Case(
+        'pinv_atol',
+        lambda x, t: torch.linalg.pinv(x, atol=t),
+        lambda d: (randn(4, 3).to(d), torch.tensor(0.1)),
+        F32,
+    ),
     Case(
         'lu_unpack_pivots',
         lambda x: torch.lu_unpack(*torch.linalg.lu_factor(x), unpack_data=False),

@@ -208,7 +208,7 @@ git diff tests/mlir-hashes-cpu.tsv
 - `docs/decompositions.md`: the ops that PyTorch's decompositions break down before lowering, and what they become
 - `docs/dtypes.md`: the dtypes in which each op computes, fp4, and the storage dtypes
 - `docs/differences.md`: what is never emitted, and where the exported module differs from PyTorch's kernels
-- `docs/limitations.md`: what `torch-stablehlo` does not support, and what it does not implement yet
+- `docs/limitations.md`: what `torch-stablehlo` does not support, what it does not implement yet, and where its results follow another algorithm
 
 ## Version Compatibility
 
