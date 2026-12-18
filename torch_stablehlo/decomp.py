@@ -10,7 +10,10 @@ from torch.fx.experimental.proxy_tensor import ProxyTorchDispatchMode
 from . import lower
 
 # Ops outside the default table that PyTorch decomposes in `torch._decomp`
-TORCH_DECOMP_OPS = (torch.ops.aten.addmm.dtype,)
+TORCH_DECOMP_OPS = (
+    torch.ops.aten._addmm_activation.default,
+    torch.ops.aten.addmm.dtype,
+)
 
 
 def table():
