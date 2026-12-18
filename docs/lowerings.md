@@ -231,6 +231,13 @@ Module: `torch_stablehlo.lower.nn`.
 | `_pdist_forward`            | ATen kernel                         | in f32: `linalg_vector_norm(x[i] - x[j], p)` for `i < j`, in row order                                                                                                                                                                 |
 | `linalg__powsum`            | ATen kernel `linalg__powsum_slow`   | `x` in `dtype` if given, and an integer `x` in i64; `pow(abs(x), ord)` in the opmath type, rounded to its dtype; then its `sum` over `dims` in the opmath type                                                                         |
 
+### Recurrent cells
+
+| op                      | definition                      | StableHLO                                                                                                                               |
+| ----------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `_thnn_fused_lstm_cell` | ATen kernel `lstm_cell_forward` | in f32: gates `ig + hg + ib + hb`, `cy = f cx + i g`, `hy = o tanh(cy)`, and the activated gates `[i, f, g, o]`, each rounded once      |
+| `_thnn_fused_gru_cell`  | ATen kernel `gru_cell_forward`  | in f32: `r` and `z` from `ig + hg + ib + hb`, `n = tanh(in + ibn + r (hn + hbn))`, `hy = n + z (hx - n)`, and `[r, z, n, hx, hn + hbn]` |
+
 ## Spatial ops
 
 Module: `torch_stablehlo.lower.spatial`.
