@@ -241,12 +241,7 @@ EXPORTER = {
     'to_sparse': (NI, 'a sparse layout: StableHLO tensors are dense'),
     'torch._scaled_mm': (NI, 'an op with no lowering'),
     'torch._scaled_mm_v2': (NI, 'an op with no lowering'),
-    'torch.ops.aten._efficient_attention_forward': (NI, 'an op with no lowering'),
     'torch.ops.aten._flash_attention_forward': (NI, 'an op with no lowering'),
-    'torch.ops.aten._scaled_dot_product_flash_attention_for_cpu': (
-        AssertionError,
-        'an op with no lowering, and its decomposition returns attention weights as logsumexp',
-    ),
     'triangular_solve': (NI, 'an op with no lowering'),
     'uniform': (NI, 'an op with no lowering'),
     'while_loop.simple': (
