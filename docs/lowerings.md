@@ -12,6 +12,7 @@ This page lists the ops that `torch_stablehlo.lower.LOWER` lowers, the PyTorch d
   - A PyTorch Python symbol, such as `torch._refs.add` or a `torch._decomp.decompositions` entry.
   - "ATen kernel" or "ATen composite" for an op with no `_refs` or `_decomp` definition, naming the ATen function where it is not the op's own.
   - A name after the first in a cell shares the first name's namespace.
+  - A LAPACK routine is named by its double-precision name.
   - `assumption: <basis>` marks a choice where PyTorch leaves the behavior undefined, and `<basis>` names what the choice follows.
   - `export` warns of each assumption that it makes with a `UserWarning` of the form `<what>: <choice>`, where `<what>` names the op, argument, or dtype.
 - **StableHLO**: the StableHLO or CHLO op of a one-to-one lowering, else the formula that the graph computes.
@@ -571,6 +572,10 @@ Module: `torch_stablehlo.lower.random.sampling`.
 
 Module: `torch_stablehlo.lower.linalg`.
 
+- Cholesky is one `stablehlo.cholesky`.
+- `trsm(a, b)` is a `stablehlo.triangular_solve` that reads only `a`'s triangle.
+- Cholesky also accepts a complex input.
+
 ### Contractions
 
 | op                                            | definition                                           | StableHLO                                                                                                                                          |
@@ -604,3 +609,13 @@ Module: `torch_stablehlo.lower.linalg`.
 - A grouped 2-D by 2-D row scale is `[G * rows]`, with group `g`'s rows at `g * rows`, as in `test_scaled_grouped_gemm_2d_2d`.
 - Each K reads its group's scales.
 - An fp4 operand is unpacked along K, the low nibble of each byte first.
+
+### Cholesky and triangular solves
+
+| op                                         | definition                          | StableHLO                                                                                                                                                           |
+| ------------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `linalg_cholesky_ex`                       | ATen kernel, `dpotrf`               | `stablehlo.cholesky` of the triangle that `dpotrf` reads, with the diagonal's real part; `info` is the 1-based index of the first nonpositive or NaN diagonal entry |
+| `cholesky_solve`, `_cholesky_solve_helper` | ATen composite and kernel, `dpotrs` | two `trsm`s: `(L L^H)^-1 b`, or `(U^H U)^-1 b`                                                                                                                      |
+| `cholesky_inverse`                         | ATen kernel, `dpotri`               | `cholesky_solve` of the identity                                                                                                                                    |
+| `triangular_solve`                         | ATen kernel, `dtrtrs`               | `trsm`, also returning `a` broadcast as the second result                                                                                                           |
+| `linalg_solve_triangular`                  | ATen kernel, `dtrsm`                | `trsm`, from the left or the right                                                                                                                                  |
