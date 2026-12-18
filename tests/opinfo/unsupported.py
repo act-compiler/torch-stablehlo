@@ -82,8 +82,6 @@ JITERATOR = {
 EXPORTER = {
     '_batch_norm_with_update': (NI, 'an op with no lowering'),
     '_native_batch_norm_legit': (NI, 'an op with no lowering'),
-    '_segment_reduce.lengths': (NI, 'an op with no lowering'),
-    '_segment_reduce.offsets': (NI, 'an op with no lowering'),
     '_upsample_bilinear2d_aa': (NI, 'an op with no lowering'),
     'auto_functionalize.simple': (NI, 'a mutating custom op with no lowering and no decomposition'),
     'bernoulli': (NI, 'an op with no lowering'),
