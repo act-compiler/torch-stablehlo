@@ -310,6 +310,20 @@ Modules: `elementwise.backward`, `nn.softmax_backward`, `nn.distance_backward`, 
 | `multi_margin_loss_backward`                      | `torch._decomp.decompositions.multi_margin_loss`              | its gradient by autograd, in f32, rounded once                                                                                                                                                                                                     |
 | `multilabel_margin_loss_backward`                 | `torch._decomp.decompositions.multilabel_margin_loss_forward` | its gradient by autograd, in f32, rounded once; `is_target` recomputed from `target`                                                                                                                                                               |
 
+### Indexing gradients
+
+Module: `torch_stablehlo.lower.index.backward`.
+
+| op                                                                   | definition                    | StableHLO                                                                                                                                                                                         |
+| -------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `_embedding_bag_backward`, `_embedding_bag_dense_backward`           | ATen kernel                   | in f32: a `scatter` adding each index's bag `gy` into its row, times its per-sample weight, divided by its count with `scale_grad_by_freq` and by `bag_size` for a mean; nothing at `padding_idx` |
+| `_embedding_bag_backward`, `_embedding_bag_dense_backward`, max mode | ATen kernel                   | in f32: a `scatter` adding `gy` at `max_indices`, skipping an empty bag, an index below 0, and `padding_idx`                                                                                      |
+| `_embedding_bag_backward` with an empty `offset2bag`                 | ATen kernel `make_offset2bag` | each index's bag counted from `offsets`                                                                                                                                                           |
+| `_embedding_bag_per_sample_weights_backward`                         | ATen kernel                   | in f32: each index's `weight` row dotted with its bag's `gy`, and 0 at `padding_idx`                                                                                                              |
+| `_segment_reduce_backward`, sum, mean, and prod                      | ATen kernel                   | in f32: each element's segment `gy`, divided by the length, or times `y / x`; where `x` is 0 or NaN, times the product of the segment's other elements and `initial`                              |
+| `_segment_reduce_backward`, max and min                              | ATen kernel                   | in f32: `gy` where `x` equals `y` or is NaN, divided by the count of those elements when `gy > 0` and given in full to each otherwise; 0 elsewhere                                                |
+| `masked_scatter_backward`                                            | ATen composite                | the elements of `gy` where `mask` is true, in row-major order, scattered into zeros of shape `sizes`                                                                                              |
+
 ### CTC gradients
 
 Module: `torch_stablehlo.lower.nn.ctc`.

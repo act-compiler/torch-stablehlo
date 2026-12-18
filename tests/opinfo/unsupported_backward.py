@@ -33,8 +33,6 @@ UNSUPPORTED = (
         NI,
         dict.fromkeys(
             (
-                '_segment_reduce.lengths',
-                '_segment_reduce.offsets',
                 '_upsample_bilinear2d_aa',
                 'bernoulli',
                 'cholesky_inverse',
@@ -72,7 +70,6 @@ UNSUPPORTED = (
                 'map.nested',
                 'map.simple',
                 'map.triple_nested',
-                'masked_scatter',
                 'matrix_exp',
                 'max_pool2d_with_indices_backward',
                 'nn.functional.adaptive_avg_pool1d',
@@ -94,7 +91,6 @@ UNSUPPORTED = (
                 'nn.functional.dropout',
                 'nn.functional.dropout2d',
                 'nn.functional.dropout3d',
-                'nn.functional.embedding_bag',
                 'nn.functional.feature_alpha_dropout.with_train',
                 'nn.functional.fractional_max_pool2d',
                 'nn.functional.fractional_max_pool3d',
