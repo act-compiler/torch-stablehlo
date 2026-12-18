@@ -1,6 +1,6 @@
-"""Helpers that the lowerings share: iotas, transposes, and elementwise ops."""
+"""Helpers that the lowerings share: iotas, transposes, elementwise ops, and loops."""
 
-from ..builder import shlo, static, tensor_type
+from ..builder import region, shlo, static, tensor_type
 from ..dtypes import I64
 
 
@@ -19,3 +19,23 @@ def transposed(v, perm):
 # Elementwise ops on values of the same shape
 def mul(a, b):
     return shlo.MulOp(a, b).result
+
+
+def scoped(B, bodies, *types):
+    """Build each `(region, fn)` of `bodies` as a block with arguments of `types` that returns
+    `fn(*arguments)`. Constants made in a region are not reused outside it.
+    """
+    memo, syms = B.memo, B.syms
+    for r, fn in bodies:
+        B.memo, B.syms = dict(memo), dict(syms)
+        with region(r, *types) as args:
+            shlo.ReturnOp(fn(*args))
+    B.memo, B.syms = memo, syms
+
+
+def loop(B, state, cond, body):
+    """A `stablehlo.while` over `state`, whose regions' constants are not reused outside them."""
+    types = [v.type for v in state]
+    op = shlo.WhileOp(types, state)
+    scoped(B, ((op.cond, cond), (op.body, body)), *types)
+    return op.results
