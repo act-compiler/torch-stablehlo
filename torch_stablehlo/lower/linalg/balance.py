@@ -8,9 +8,9 @@ import torch
 from ...builder import dtype_of, shape_of, shlo
 from ..special.ops import both, negate
 from ..values import add, div, iota, loop, mul, select, sub
-from .masked import at, line, pick, swap_lines
+from .masked import at, first_max, line, pick, swap_lines
 from .matrix import MatrixBatch, any_true, cmp, total
-from .scalar import abs2, absv, neg
+from .scalar import abs2, absv, cabs1, neg
 
 # `dgebal`'s scaling radix, and the norm reduction a scaling must reach
 SCLFAC, FACTOR = 2.0, 0.95
@@ -21,7 +21,10 @@ ROWS, COLS, SCALE, DONE = 0, 1, 2, 3
 def amax(B, x, keep):
     """Magnitude of the entry that BLAS `idamax` picks among `keep` along the last dim."""
     xs = shape_of(x)
-    return B.reduce(select(keep, absv(x), B.const(0, dtype_of(x), xs)), [len(xs) - 1], 'max')[0]
+    if not dtype_of(x).is_complex:
+        return B.reduce(select(keep, absv(x), B.const(0, dtype_of(x), xs)), [len(xs) - 1], 'max')[0]
+    k = first_max(B, cabs1(x), keep)[1]
+    return absv(pick(B, x, k))
 
 
 def gebal(B, a):
