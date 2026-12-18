@@ -1,0 +1,3 @@
+tests/test_api.py::test_effect_raises	-	-
+tests/test_api.py::test_missing_op_lists_every_op	-	-
+tests/test_api.py::test_size_shift	fc9b4e5aba60b57e512b5d97b063d40f1a8f2dde4168c9677bf6f8702b54d2c2	aten.sym_size.int,rshift
