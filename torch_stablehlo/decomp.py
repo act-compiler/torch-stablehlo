@@ -13,6 +13,7 @@ from . import lower
 TORCH_DECOMP_OPS = (
     torch.ops.aten._addmm_activation.default,
     torch.ops.aten.addmm.dtype,
+    torch.ops.aten.view_copy.dtype,
 )
 
 # Extra entries: each op mapped to the ATen op, composite, or kernel that defines it
