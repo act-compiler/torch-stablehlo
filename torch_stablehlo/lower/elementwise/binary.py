@@ -84,16 +84,13 @@ def binary(B, node, a, b, alpha=1):
 
 
 def pow_math(B, x, e, sizes, dtype):
-    """`x ** e` for a scalar `e`: `x`, `x * x`, or `sqrt(x)` as in the reference, `rsqrt(x)` as in
-    ATen's kernel, else `power`."""
+    """`x ** e` for a scalar `e` as in the reference: `x`, `x * x`, `sqrt(x)`, else `power`."""
     if e == 1:
         return x
     if e == 2:
         return shlo.MulOp(x, x).result
     if e == 0.5:
         return shlo.SqrtOp(x).result
-    if e == -0.5:
-        return shlo.RsqrtOp(x).result
     return shlo.PowOp(x, B.const(e, dtype, sizes)).result
 
 
