@@ -33,6 +33,7 @@ CASES = [
         F32,
     ),
     Case('put', lambda x, i, v: x.put(i, v), given((3, 5), none(0), randn(0)), F32),
+    Case('unique', lambda x: torch.unique(x, return_counts=True), given((0,)), F32),
 ]
 
 

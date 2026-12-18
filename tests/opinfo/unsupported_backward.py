@@ -53,7 +53,6 @@ UNSUPPORTED = (
                 'grid_sampler_2d',
                 'grid_sampler_3d',
                 'i0',
-                'index_fill',
                 'invoke_quant_packed.simple',
                 'kthvalue',
                 'linalg.cholesky_ex',
