@@ -314,6 +314,27 @@ Module: `torch_stablehlo.lower.spatial`.
 - Here "ATen kernel" means the backward op's kernel, or, where the CPU and CUDA kernels differ, the kernel that [Numerical and semantic differences](differences.md#numerical-and-semantic-differences) names.
 - `gy` is the gradient with respect to the forward op's output.
 
+### Padding gradients
+
+Module: `torch_stablehlo.lower.spatial.resample_backward`.
+
+| op                                                                                       | definition  | StableHLO                                                                                            |
+| ---------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------- |
+| `replication_pad1d_backward`, `replication_pad2d_backward`, `replication_pad3d_backward` | ATen kernel | in f32: per padded dim, last first, each row of `gy` added by `scatter` at `clamp(i - lo, 0, n - 1)` |
+
+### Resampling gradients
+
+Module: `torch_stablehlo.lower.spatial.resample_backward`.
+
+| op                                                                                                                                                                                                            | definition  | StableHLO                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `upsample_nearest1d_backward`, `upsample_nearest2d_backward`, `upsample_nearest3d_backward`, `_upsample_nearest_exact1d_backward`, `_upsample_nearest_exact2d_backward`, `_upsample_nearest_exact3d_backward` | ATen kernel | in f32: per axis, each row of `gy` added by `scatter` at its source index `trunc((i + offset) * step)`, clamped into the input, where `offset` is 0.5 for the exact ops and 0 otherwise |
+| `upsample_linear1d_backward`, `upsample_bilinear2d_backward`, `upsample_trilinear3d_backward`                                                                                                                 | ATen kernel | in f32: per axis, each row of `gy` times `1 - w` and `w`, added by `scatter` at its two source indices, as in `upsample_bilinear2d.vec`                                                 |
+| `upsample_bicubic2d_backward`                                                                                                                                                                                 | ATen kernel | the same with the four cubic weights, `A = -0.75`, and each index clamped into the input                                                                                                |
+| `_upsample_bilinear2d_aa_backward`, `_upsample_bicubic2d_aa_backward`, `_upsample_lanczos2d_aa_backward`                                                                                                      | ATen kernel | the same in the input dtype, with the forward's antialiased taps, and a tap past its window placed at an index that `scatter` skips                                                     |
+
+- The 2-D nearest, the linear, the bicubic, and the antialiased bilinear and bicubic backward ops return `gy` when every spatial dim keeps its size, as their CUDA kernels do.
+
 ### Elementwise, softmax, distance, and loss gradients
 
 Modules: `elementwise.backward`, `nn.softmax_backward`, `nn.distance_backward`, and `nn.loss`, under `torch_stablehlo.lower`.

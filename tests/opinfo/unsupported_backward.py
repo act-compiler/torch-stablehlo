@@ -33,7 +33,6 @@ UNSUPPORTED = (
         NI,
         dict.fromkeys(
             (
-                '_upsample_bilinear2d_aa',
                 'cholesky_inverse',
                 'cholesky_solve',
                 'cond.simple',
@@ -95,8 +94,6 @@ UNSUPPORTED = (
                 'nn.functional.max_pool1d',
                 'nn.functional.max_pool2d',
                 'nn.functional.max_pool3d',
-                'nn.functional.pad.replicate',
-                'nn.functional.pad.replicate_negative',
                 'norm.nuc',
                 'pinverse',
                 'special.erfcx',
@@ -266,20 +263,12 @@ STEP = {
     'linalg.solve': [(NI, 'an op with no lowering')],
     'linalg.tensorinv': [(NI, 'an op with no lowering')],
     'linalg.tensorsolve': [(NI, 'an op with no lowering')],
-    'nn.functional.interpolate.bicubic': [(NI, 'an op with no lowering')],
-    'nn.functional.interpolate.bilinear': [(NI, 'an op with no lowering')],
-    'nn.functional.interpolate.linear': [(NI, 'an op with no lowering')],
-    'nn.functional.interpolate.nearest': [(NI, 'an op with no lowering')],
-    'nn.functional.interpolate.nearest-exact': [(NI, 'an op with no lowering')],
-    'nn.functional.interpolate.trilinear': [(NI, 'an op with no lowering')],
     'nn.functional.linear_cross_entropy.chunked_none': [
         (
             RuntimeError,
             'PyTorch: its custom op writes an out= argument, which does not support autograd',
         )
     ],
-    'nn.functional.upsample_bilinear': [(NI, 'an op with no lowering')],
-    'nn.functional.upsample_nearest': [(NI, 'an op with no lowering')],
     'ormqr': [(NI, 'an op with no lowering')],
     'stft': [(NI, 'an op with no lowering')],
     'tensor_split': [
