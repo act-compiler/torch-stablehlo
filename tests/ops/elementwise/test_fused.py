@@ -1,4 +1,4 @@
-"""`_add_relu` and `_masked_scale`."""
+"""`_add_relu`, `_masked_scale`, and `glu_jvp`, the forward-mode derivative of GLU."""
 
 import torch
 
@@ -39,6 +39,12 @@ CASES = [
         # A uint8 mask of zeros and ones
         lambda d: (randn(*S).to(d), randint(0, 2, *S, dtype=torch.uint8)),
         F32,
+    ),
+    Case(
+        'glu_jvp',
+        lambda g, x, dx: torch.ops.aten.glu_jvp(g, x, dx, -1),
+        inputs((8, 16), (8, 32), (8, 32)),
+        (torch.float64,),
     ),
 ]
 
