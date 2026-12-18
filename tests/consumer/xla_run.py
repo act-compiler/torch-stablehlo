@@ -16,7 +16,7 @@ from jax.extend.mlir.dialects import stablehlo as shlo
 from jaxlib.mlir import passmanager
 from jaxlib.mlir._mlir_libs import _stablehlo
 
-from tests.consumer import bounded_dynamism
+from tests.consumer import bounded_dynamism, legalize_ragged_dot
 
 # The dialect prefixes allowed in an exported module
 DIALECTS = ('builtin.', 'func.', 'stablehlo.', 'chlo.')
@@ -108,6 +108,7 @@ def xla_run(text, arrays):
         module.operation.walk(lambda op: found.add(op.operation.name) or ir.WalkResult.ADVANCE)
         stray = sorted(n for n in found if not n.startswith(DIALECTS))
         assert not stray, f'ops outside the builtin, func, stablehlo, and chlo dialects: {stray}'
+        legalize_ragged_dot.run(module)
         refine(module, [a.shape for a in arrays])
         bounded_dynamism.run(module)
         places = sized(module)
