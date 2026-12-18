@@ -1,10 +1,19 @@
-"""Pooling: ceil-mode average pooling."""
+"""Pooling: fractional max pooling of an empty batch, and ceil-mode average pooling."""
 
+import torch
 import torch.nn.functional as F
 from torch.export import Dim
 
 from tests.harness import F32, Case, cases, inputs
 
+CASES = [
+    Case(
+        'fractional_max_pool3d_empty_batch',
+        lambda x, u: torch.ops.aten.fractional_max_pool3d(x, [2, 2, 2], [3, 2, 2], u),
+        inputs((0, 3, 5, 6, 4), (0, 3, 3)),
+        (torch.float16,),
+    ),
+]
 DYNAMIC = [
     # Dynamic batch and spatial sizes, within pooling's guards
     Case(
@@ -17,4 +26,5 @@ DYNAMIC = [
 ]
 
 
+test_pool = cases(CASES)
 test_pool_dynamic = cases(DYNAMIC)
