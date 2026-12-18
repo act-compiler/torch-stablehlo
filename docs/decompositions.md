@@ -12,21 +12,23 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 - Where those ops depend on the arguments, a row lists their union over the f32 test programs of the op, as `tests/mlir-hashes-cpu.tsv` records them.
 - The default table also holds the in-place, `out=`, and backward overloads of many ops below.
 
-## Contractions
+## Contractions and convolutions
 
-| op                    | decomposes to                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------ |
-| `linear`              | `addmm`, `t`, `view`                                                                             |
-| `addmm.dtype`         | `add.Tensor`, `mm.dtype`, `mul.Tensor`                                                           |
-| `matmul`              | `dot`, `mm`, `mv`, `squeeze.dim`, `unsqueeze`                                                    |
-| `einsum`              | `mul.Tensor`, `permute`, `sum.dim_IntList`, `unsqueeze`                                          |
-| `tensordot`           | `dot`, `mm`, `mul.Tensor`, `permute`, `squeeze`, `sum`, `sum.dim_IntList`, `view`                |
-| `outer`               | `mul.Tensor`, `view`                                                                             |
-| `kron`                | `_unsafe_view`, `mul.Tensor`                                                                     |
-| `linalg_cross`        | `add.Tensor`, `arange`, `expand`, `index_select`, `mul.Tensor`, `remainder.Scalar`, `sub.Tensor` |
-| `trace`               | `diagonal_copy`, `sum`                                                                           |
-| `_addmm_activation`   | `add.Tensor`, `gelu`, `mm`, `mul.Tensor`                                                         |
-| `linalg_matrix_power` | `_to_copy`, `arange`, `clone`, `copy`, `eq.Tensor`, `mm`, `unsqueeze`                            |
+| op                       | decomposes to                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------ |
+| `linear`                 | `addmm`, `t`, `view`                                                                             |
+| `addmm.dtype`            | `add.Tensor`, `mm.dtype`, `mul.Tensor`                                                           |
+| `matmul`                 | `dot`, `mm`, `mv`, `squeeze.dim`, `unsqueeze`                                                    |
+| `einsum`                 | `mul.Tensor`, `permute`, `sum.dim_IntList`, `unsqueeze`                                          |
+| `tensordot`              | `dot`, `mm`, `mul.Tensor`, `permute`, `squeeze`, `sum`, `sum.dim_IntList`, `view`                |
+| `outer`                  | `mul.Tensor`, `view`                                                                             |
+| `kron`                   | `_unsafe_view`, `mul.Tensor`                                                                     |
+| `linalg_cross`           | `add.Tensor`, `arange`, `expand`, `index_select`, `mul.Tensor`, `remainder.Scalar`, `sub.Tensor` |
+| `trace`                  | `diagonal_copy`, `sum`                                                                           |
+| `_addmm_activation`      | `add.Tensor`, `gelu`, `mm`, `mul.Tensor`                                                         |
+| `linalg_matrix_power`    | `_to_copy`, `arange`, `clone`, `copy`, `eq.Tensor`, `mm`, `unsqueeze`                            |
+| `conv2d`                 | `convolution`, `squeeze.dim`, `unsqueeze`                                                        |
+| `conv_transpose2d.input` | `convolution`, `squeeze.dim`, `unsqueeze`                                                        |
 
 ## Shapes
 

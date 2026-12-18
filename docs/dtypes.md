@@ -14,6 +14,7 @@ This page describes the dtypes in which the exported ops compute, and how `torch
   - A max or min is computed in the input dtype.
   - With `dtype=`, the input is converted directly to the result's computation dtype, and the result is rounded once.
 - **Contractions**: a `dot_general` of bf16, f16, or f32 operands accumulates in f32, as its `algorithm` attribute specifies.
+  - A `convolution` converts bf16 and f16 operands to f32, and is computed in f32 with `precision_config` `HIGHEST`.
 - **Exact ops**: an op that is exact or correctly rounded in any dtype, such as `negate`, `floor`, or `maximum`, stays in the result dtype.
 
 ## fp4
