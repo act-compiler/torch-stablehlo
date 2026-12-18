@@ -11,10 +11,13 @@ from ...builder import dtype_of, shlo, size, static, tensor_type
 from ...compare import compare_values
 from ...dtypes import I64
 from .. import lowers
+from ..index.gather import rows_at
+from ..index.sizes import numel
 from ..linalg.matmul import dot
 from ..values import iota
 from .norm import outs
 from .softmax import logsumexp_math, softmax_math
+from .varlen import descaled, keys_cu, regrouped, variant_masks
 
 
 def causal_mask(B, offset, sizes):
@@ -37,6 +40,7 @@ def attend(
     dropout_p=0.0,
     scale=None,
     gqa=False,
+    masks=(),
 ):
     """The SDPA math backend in the opmath type: the output and the scores."""
     if dropout_p:
@@ -70,7 +74,8 @@ def attend(
     qq = shlo.MulOp(qv, B.const(-root if factor < 0 else root, acc, qs)).result
     kk = shlo.MulOp(kv, B.const(root, acc, kz)).result
     s = dot(qq, kk, ss, acc, [last], [last], batch)
-    keep = []
+    # Extra masks: a bool mask keeps entries, and a float mask is added.
+    keep = list(masks)
     if causal is not None:
         keep.append(causal_mask(B, causal, ss))
     if isinstance(mask, torch.fx.Node) and B.dtype(mask) == torch.bool:
@@ -78,6 +83,10 @@ def attend(
     elif isinstance(mask, torch.fx.Node):
         s = shlo.AddOp(s, B.operand(mask, ss, acc)).result
     for kept in keep:
+        if dtype_of(kept) != torch.bool:
+            # A float mask is added in the opmath type.
+            s = shlo.AddOp(s, B.convert(kept, acc)).result
+            continue
         # A bool mask adds 0 where kept, else -inf.
         inf = B.const(-math.inf, acc, ss)
         s = shlo.AddOp(s, shlo.SelectOp(kept, B.const(0, acc, ss), inf).result).result
@@ -115,9 +124,15 @@ FUSED = (
     torch.ops.aten._flash_attention_forward.default,
     torch.ops.aten._efficient_attention_forward.default,
 )
+# Fused attention ops that take fp8 q, k, and v with descales
+QUANTIZED = (
+    torch.ops.aten._scaled_dot_product_flash_attention.quantized,
+    torch.ops.aten._flash_attention_forward.quantized,
+)
 # Ops with the (batch, seq, heads, dim) layout
 SEQ_FIRST = (
     torch.ops.aten._flash_attention_forward.default,
+    torch.ops.aten._flash_attention_forward.quantized,
     torch.ops.aten._efficient_attention_forward.default,
 )
 # Ops that run the flash kernel, which gives a fully masked row an infinite logsumexp
@@ -129,6 +144,7 @@ FLASH = (
 BOTTOM_RIGHT = (
     torch.ops.aten._scaled_dot_product_flash_attention.default,
     torch.ops.aten._flash_attention_forward.default,
+    *QUANTIZED,
 )
 # Variant arguments: varlen offsets, used keys, pages, windows, and ALiBi slopes
 VARIANT = ('cum_seq_q', 'cu_seqlens_q', 'seqused_k', 'block_table')
@@ -175,36 +191,67 @@ def padded_lse(B, lse, xs, sizes):
     return B.reshape(lse, sizes)
 
 
-@lowers(*FUSED)
+@lowers(*FUSED, *QUANTIZED)
 def fused(B, node, *inputs, **options):
     """The SDPA math backend, with the row logsumexps."""
     args = schema_args(node)
     if args.get('return_debug_mask'):
         raise NotImplementedError(f'{node.target} with return_debug_mask=True is not supported.')
-    if any(args.get(n) is not None for n in (*VARIANT, 'seqlen_k')):
+    if args.get('alibi_slopes') is not None or args.get('seqlen_k') is not None:
+        raise NotImplementedError(f'{node.target} with alibi_slopes or seqlen_k is not supported.')
+    if args.get('custom_mask_type') == 0 and args.get('window_size') is not None:
         raise NotImplementedError(
-            f'{node.target} with varlen, paged, windowed, or ALiBi arguments is not supported.'
+            f'{node.target} with window_size and custom_mask_type 0 is not supported.'
         )
     q, k, v = args['query'], args['key'], args['value']
     mask = next((args[n] for n in ('attn_mask', 'attn_bias', 'bias') if n in args), None)
+    varied = any(args.get(n) is not None for n in VARIANT)
+    cq, table = args.get('cum_seq_q') or args.get('cu_seqlens_q'), args.get('block_table')
+    quantized = node.target in QUANTIZED
     # The permutation that puts heads before the sequence
     perm = [0, 2, 1, 3]
     swap = node.target in SEQ_FIRST
     turn = lambda xs: [xs[p] for p in perm] if swap else xs
     flip = lambda x: shlo.TransposeOp(x, perm).result if swap else x
-    qs, ks = turn(B.shape(q)), turn(B.shape(k))
-    causal = causal_offset(B, node.target, args, qs[-2], ks[-2])
+
+    def lay(x, value=None):
+        """The shape of `x` in a variant call, or `(value, shape)` when `value` is given.
+
+        Pages are gathered, and varlen tokens form one batch.
+        """
+        xs, paged = B.shape(x), table is not None and x is not q
+        if paged:
+            bt, p = B.shape(table)
+            xs = [bt, numel(B, [p, xs[1]]), *xs[2:]]
+            if value is not None:
+                pages = B.reshape(B.convert(B.v(table), I64), [numel(B, [bt, p])])
+                value = B.reshape(rows_at(B, value, pages), xs)
+        if cq is not None and (len(xs) == 3 or paged):
+            xs = [1, numel(B, xs[:-2]), *xs[-2:]]
+            value = None if value is None else B.reshape(value, xs)
+        return xs if value is None else (value, xs)
+
+    shape = lay if varied else B.shape
+    qs, ks = turn(shape(q)), turn(shape(k))
+    causal = None if varied else causal_offset(B, node.target, args, qs[-2], ks[-2])
     # The output, and the logsumexp unless declared empty
     results = outs(B, node, 2)
     results = results if 0 not in results[1][0] else results[:1]
 
     def body():
-        qkv = [(flip(B.v(x)), turn(B.shape(x))) for x in (q, k, v)]
+        given = [lay(x, B.v(x)) if varied else (B.v(x), B.shape(x)) for x in (q, k, v)]
+        qkv = [(flip(x), turn(xs)) for x, xs in given]
+        kcu = keys_cu(B, args, table) if varied else None
+        if quantized:
+            # Varlen offsets: q's, then k's and v's
+            cu = [None] * 3 if cq is None else [B.convert(B.v(cq), I64), kcu, kcu]
+            qkv = descaled(B, qkv, [args[f'{n}_descale'] for n in 'qkv'], cu)
         os = results[0][0]
-        sizes = turn(os)
+        sizes = turn([1, *os] if len(os) == 3 else os)
         ss = [*qs[:-1], ks[-2]]
+        kept = variant_masks(B, args, ss, cq, kcu) if varied else ()
         dropout_p, scale = args['dropout_p'], args['scale']
-        out, s = attend(B, *qkv, sizes, mask, causal, dropout_p, scale, True)
+        out, s = attend(B, *qkv, sizes, mask, causal, dropout_p, scale, True, kept)
         final = lambda: B.reshape(flip(out), os)
         if len(results) == 1:
             return [final()]
@@ -218,7 +265,10 @@ def fused(B, node, *inputs, **options):
             # A fully masked row's logsumexp is 0.
             gone = compare_values(lse, low, 'EQ', t)
             lse = shlo.SelectOp(gone, B.const(0, t, qs[:-1]), lse).result
-        return [final(), padded_lse(B, lse, qs[:-1], results[1][0])]
+        rs = results[1][0]
+        if varied and cq is not None and len(rs) == 3:
+            return [final(), regrouped(B, lse, cq, rs)]
+        return [final(), padded_lse(B, lse, qs[:-1], rs)]
 
     computed = B.opmath([q, k, v, mask], body, results)
     computed = list(computed) if len(results) > 1 else [computed]
