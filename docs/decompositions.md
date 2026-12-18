@@ -13,27 +13,39 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Contractions
 
-| op            | decomposes to                                                                     |
-| ------------- | --------------------------------------------------------------------------------- |
-| `linear`      | `addmm`, `t`, `view`                                                              |
-| `addmm.dtype` | `add.Tensor`, `mm.dtype`, `mul.Tensor`                                            |
-| `matmul`      | `dot`, `mm`, `mv`, `squeeze.dim`, `unsqueeze`                                     |
-| `einsum`      | `mul.Tensor`, `permute`, `sum.dim_IntList`, `unsqueeze`                           |
-| `tensordot`   | `dot`, `mm`, `mul.Tensor`, `permute`, `squeeze`, `sum`, `sum.dim_IntList`, `view` |
-| `outer`       | `mul.Tensor`, `view`                                                              |
-| `kron`        | `_unsafe_view`, `mul.Tensor`                                                      |
+| op                    | decomposes to                                                                     |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `linear`              | `addmm`, `t`, `view`                                                              |
+| `addmm.dtype`         | `add.Tensor`, `mm.dtype`, `mul.Tensor`                                            |
+| `matmul`              | `dot`, `mm`, `mv`, `squeeze.dim`, `unsqueeze`                                     |
+| `einsum`              | `mul.Tensor`, `permute`, `sum.dim_IntList`, `unsqueeze`                           |
+| `tensordot`           | `dot`, `mm`, `mul.Tensor`, `permute`, `squeeze`, `sum`, `sum.dim_IntList`, `view` |
+| `outer`               | `mul.Tensor`, `view`                                                              |
+| `kron`                | `_unsafe_view`, `mul.Tensor`                                                      |
+| `linalg_matrix_power` | `_to_copy`, `arange`, `clone`, `copy`, `eq.Tensor`, `mm`, `unsqueeze`             |
 
 ## Shapes
 
-| op                           | decomposes to                              |
-| ---------------------------- | ------------------------------------------ |
-| `stack`                      | `cat`, `unsqueeze`, `view`                 |
-| `_stack`                     | `cat`, `view`                              |
-| `tile`                       | `repeat`                                   |
-| `rot90`                      | `flip`, `transpose.int`                    |
-| `pixel_shuffle`              | `_unsafe_view`, `clone`, `permute`, `view` |
-| `native_channel_shuffle`     | `clone`, `permute`, `view`                 |
-| `repeat_interleave.self_int` | `clone`, `expand`, `unsqueeze`, `view`     |
+| op                           | decomposes to                                                                                                        |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `stack`                      | `cat`, `unsqueeze`, `view`                                                                                           |
+| `_stack`                     | `cat`, `view`                                                                                                        |
+| `tile`                       | `repeat`                                                                                                             |
+| `rot90`                      | `flip`, `transpose.int`                                                                                              |
+| `pixel_shuffle`              | `_unsafe_view`, `clone`, `permute`, `view`                                                                           |
+| `native_channel_shuffle`     | `clone`, `permute`, `view`                                                                                           |
+| `repeat_interleave.self_int` | `clone`, `expand`, `unsqueeze`, `view`                                                                               |
+| `tril`                       | `arange`, `le.Scalar`, `scalar_tensor`, `sub.Tensor`, `unsqueeze`, `where.self`                                      |
+| `diag_embed`                 | `arange`, `arange.start`, `cat`, `eq.Tensor`, `permute`, `scalar_tensor`, `unsqueeze`, `view`, `where.self`, `zeros` |
+| `eye`                        | `_to_copy`, `arange`, `eq.Tensor`, `unsqueeze`                                                                       |
+| `block_diag`                 | `cat`, `view`, `zeros`                                                                                               |
+
+## Indexing
+
+| op                   | decomposes to                                                                   |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `masked_fill.Scalar` | `scalar_tensor`, `where.self`                                                   |
+| `one_hot`            | `_to_copy`, `all`, `arange`, `eq.Tensor`, `ge.Scalar`, `lt.Scalar`, `unsqueeze` |
 
 ## Activations
 
@@ -41,7 +53,10 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | --------------- | ------------------------------------------------------------------------------------------------------ |
 | `relu6`         | `hardtanh`                                                                                             |
 | `celu`          | `expm1`, `gt.Scalar`, `where.self`                                                                     |
+| `threshold`     | `le.Scalar`, `scalar_tensor`, `where.self`                                                             |
 | `softshrink`    | `abs`, `gt.Scalar`, `mul.Tensor`, `sign`, `sub.Tensor`, `where.self`                                   |
+| `hardshrink`    | `abs`, `le.Scalar`, `scalar_tensor`, `where.self`                                                      |
+| `log_sigmoid`   | `abs`, `exp`, `log1p`, `minimum`, `neg`, `new_zeros`, `sub.Tensor`                                     |
 | `tanhshrink`    | `sub.Tensor`, `tanh`                                                                                   |
 | `softsign`      | `abs`, `add.Tensor`, `div.Tensor`                                                                      |
 | `prelu`         | `gt.Scalar`, `mul.Tensor`, `view`, `where.self`                                                        |
@@ -55,21 +70,32 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Losses
 
-| op               | decomposes to                                                                                                  |
-| ---------------- | -------------------------------------------------------------------------------------------------------------- |
-| `mse_loss`       | `mean`, `pow.Tensor_Scalar`, `sub.Tensor`, `sum`                                                               |
-| `l1_loss`        | `abs`, `mean`, `sub.Tensor`, `sum`                                                                             |
-| `smooth_l1_loss` | `abs`, `div.Tensor`, `lt.Scalar`, `mean`, `mul.Tensor`, `pow.Tensor_Scalar`, `sub.Tensor`, `sum`, `where.self` |
-| `huber_loss`     | `abs`, `lt.Scalar`, `mean`, `mul.Tensor`, `sub.Tensor`, `sum`, `where.self`                                    |
+| op                                 | decomposes to                                                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `mse_loss`                         | `mean`, `pow.Tensor_Scalar`, `sub.Tensor`, `sum`                                                               |
+| `l1_loss`                          | `abs`, `mean`, `sub.Tensor`, `sum`                                                                             |
+| `smooth_l1_loss`                   | `abs`, `div.Tensor`, `lt.Scalar`, `mean`, `mul.Tensor`, `pow.Tensor_Scalar`, `sub.Tensor`, `sum`, `where.self` |
+| `huber_loss`                       | `abs`, `lt.Scalar`, `mean`, `mul.Tensor`, `sub.Tensor`, `sum`, `where.self`                                    |
+| `binary_cross_entropy`             | `full`, `log`, `log1p`, `maximum`, `mean`, `mul.Tensor`, `neg`, `sub.Tensor`                                   |
+| `binary_cross_entropy_with_logits` | `abs`, `exp`, `log1p`, `mean`, `minimum`, `mul.Tensor`, `neg`, `new_zeros`, `sub.Tensor`                       |
+| `kl_div`                           | `eq.Scalar`, `exp`, `isnan`, `log`, `mean`, `mul.Tensor`, `scalar_tensor`, `sub.Tensor`, `where.self`          |
 
 ## Elementwise math
 
 | op                                     | decomposes to                                                                                                                                                |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `logit`                                | `div.Tensor`, `gt.Scalar`, `log`, `lt.Scalar`, `scalar_tensor`, `sub.Tensor`, `where.self`                                                                   |
 | `logaddexp`                            | `abs`, `add.Tensor`, `eq.Tensor`, `exp`, `expand`, `ge.Tensor`, `log1p`, `logical_and`, `logical_not`, `mul.Tensor`, `ne.Scalar`, `sub.Tensor`, `where.self` |
+| `nan_to_num`                           | `eq.Scalar`, `isnan`, `scalar_tensor`, `where.self`                                                                                                          |
+| `xlogy.Tensor`                         | `eq.Scalar`, `isnan`, `log`, `mul.Tensor`, `scalar_tensor`, `where.self`                                                                                     |
+| `sinc`                                 | `div.Tensor`, `eq.Scalar`, `mul.Tensor`, `scalar_tensor`, `sin`, `where.self`                                                                                |
+| `special_entr`                         | `eq.Scalar`, `gt.Scalar`, `isnan`, `log`, `mul.Tensor`, `neg`, `scalar_tensor`, `where.self`                                                                 |
 | `special_ndtr`                         | `add.Scalar`, `erf`, `mul.Scalar`                                                                                                                            |
+| `special_xlog1py`                      | `eq.Scalar`, `isnan`, `log1p`, `mul.Tensor`, `scalar_tensor`, `where.self`                                                                                   |
+| `mvlgamma`                             | `add.Tensor`, `arange.start_step`, `lgamma`, `mul.Tensor`, `sum.dim_IntList`, `unsqueeze`                                                                    |
 | `clamp_min`, `clamp_max`               | `clamp`                                                                                                                                                      |
 | `clamp_min.Tensor`, `clamp_max.Tensor` | `clamp.Tensor`                                                                                                                                               |
+| `lerp.Scalar`                          | `abs`, `add.Tensor`, `full`, `ge.Scalar`, `mul.Tensor`, `sub.Tensor`, `where.self`                                                                           |
 | `lerp.Tensor`                          | `abs`, `add.Tensor`, `ge.Scalar`, `mul.Tensor`, `sub.Tensor`, `where.self`                                                                                   |
 | `addcmul`                              | `add.Tensor`, `mul.Tensor`                                                                                                                                   |
 | `addcdiv`                              | `add.Tensor`, `div.Tensor`, `mul.Tensor`                                                                                                                     |
@@ -79,16 +105,20 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | op                          | decomposes to                                                                                                                                   |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `deg2rad`                   | `mul.Tensor`                                                                                                                                    |
+| `heaviside`                 | `eq.Scalar`, `expand`, `isnan`, `logical_or`, `lt.Scalar`, `scalar_tensor`, `where.self`                                                        |
 | `isclose`                   | `abs`, `add.Scalar`, `bitwise_and.Tensor`, `bitwise_or.Tensor`, `eq.Tensor`, `le.Tensor`, `mul.Scalar`, `mul.Tensor`, `ne.Scalar`, `sub.Tensor` |
 | `isfinite`                  | `abs`, `eq.Tensor`, `mul.Tensor`, `ne.Scalar`                                                                                                   |
 | `square`                    | `pow.Tensor_Scalar`                                                                                                                             |
 | `rsub.Scalar`               | `sub.Tensor`                                                                                                                                    |
 | `float_power.Tensor_Scalar` | `_to_copy`, `pow.Tensor_Scalar`                                                                                                                 |
 | `special_erfinv`            | `erfinv`                                                                                                                                        |
+| `zero_`                     | `clone`, `zeros_like`                                                                                                                           |
 
 ## Reductions
 
-| op              | decomposes to                  |
-| --------------- | ------------------------------ |
-| `count_nonzero` | `ne.Scalar`, `sum.dim_IntList` |
-| `aminmax`       | `amax`, `amin`                 |
+| op              | decomposes to                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------- |
+| `nansum`        | `isnan`, `scalar_tensor`, `sum.dim_IntList`, `where.self`                                                     |
+| `nanmean`       | `detach`, `div.Tensor`, `isnan`, `logical_not`, `ne.Tensor`, `scalar_tensor`, `sum.dim_IntList`, `where.self` |
+| `count_nonzero` | `ne.Scalar`, `sum.dim_IntList`                                                                                |
+| `aminmax`       | `amax`, `amin`                                                                                                |
