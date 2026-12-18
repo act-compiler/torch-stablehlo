@@ -24,7 +24,7 @@ STATIC = {
 KEEPS = {
     *ARITHMETIC,
     'stablehlo.reduce',
-    *('stablehlo.' + n for n in ('compare', 'convert', 'imag', 'real', 'select')),
+    *('stablehlo.' + n for n in ('compare', 'complex', 'convert', 'imag', 'real', 'select')),
 }
 
 
