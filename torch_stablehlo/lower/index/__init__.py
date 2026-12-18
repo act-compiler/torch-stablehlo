@@ -1,3 +1,3 @@
 """Indexing lowerings, one module per topic."""
 
-from . import triangle  # noqa: F401
+from . import gather, triangle  # noqa: F401
