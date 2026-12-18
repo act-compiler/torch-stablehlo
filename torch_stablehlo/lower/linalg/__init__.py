@@ -1,3 +1,3 @@
 """Linear algebra lowerings: contractions."""
 
-from . import matmul  # noqa: F401
+from . import integer, matmul  # noqa: F401
