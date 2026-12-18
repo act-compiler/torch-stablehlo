@@ -174,3 +174,20 @@ Module: `torch_stablehlo.lower.tensor`, with the submodules `shape` and `scalar`
 | `operator.add`, `sub`, `mul`, `truediv`, `floordiv`, `mod`, `pow`, `neg`, `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and_`, `or_`, `lshift`, `rshift`, `math.floor`, `ceil`, `trunc`, `round`, `torch.sym_float`, `sym_not`, `sym_ite`, `sym_max`, `sym_min`, `_sym_sqrt` | the program's scalar arithmetic | the SymInt, SymFloat, or SymBool expression as i64, f64, or i1; `//` and `%` floored, `round` to even, `&` and `\|` bitwise on integers, `<<` and `>>` by a `power` of 2, and `>>` by more than 62 giving the sign, as in Python |
 | `operator.getitem`                                                                                                                                                                                                                                                  | `torch.fx`                      | the indexed result of a multi-result op                                                                                                                                                                                          |
 | `_local_scalar_dense`                                                                                                                                                                                                                                               | ATen kernel                     | the single element as a 0-dim value: an integer as i64, a float as f64, and a bool unchanged                                                                                                                                     |
+
+## Linear algebra
+
+Module: `torch_stablehlo.lower.linalg`.
+
+### Contractions
+
+| op                      | definition                                           | StableHLO                                                                                                           |
+| ----------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `mm`, `bmm`             | ATen kernel                                          | `stablehlo.dot_general`, accumulating bf16, f16, and f32 in f32                                                     |
+| `mv`, `dot`             | `torch._decomp.decompositions.mv`, `torch._refs.dot` | `dot_general`, as `mm`                                                                                              |
+| `addmm`, `baddbmm`      | `torch._decomp.decompositions.addmm`, `baddbmm`      | in f32: `alpha * (a b) + beta * bias`, with the product accumulated in f32 and rounded once; no bias for `beta = 0` |
+| `addmv`                 | `torch._decomp.decompositions.addmv`                 | in f32: `alpha * (m v) + beta * bias`, as `addmm`                                                                   |
+| `addbmm`                | ATen composite                                       | in f32: `alpha * sum_b(b1[b] b2[b]) + beta * bias`, with one `dot_general` that also contracts the batch            |
+| `addr`                  | `torch._refs.addr`                                   | in f32: `beta * bias + alpha * outer(u, v)`, rounded once; no bias for `beta = 0`                                   |
+| `_trilinear`            | ATen composite                                       | in f32: the three inputs unsqueezed at their `expand` dims, multiplied, and summed over `sumdim`                    |
+| `mm.dtype`, `bmm.dtype` | ATen kernel                                          | as `mm` and `bmm`, into the `out_dtype`: bf16 and f16 into f32                                                      |

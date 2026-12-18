@@ -24,6 +24,35 @@ pip install -e '.[test]'
 
 ## Usage
 
+```python
+import torch
+import torch_stablehlo
+
+
+class Block(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.proj = torch.nn.Linear(16, 8)
+        self.register_buffer('scale', torch.full((8,), 0.5))
+
+    def forward(self, x):
+        return torch.nn.functional.silu(self.proj(x)) * self.scale
+
+
+ep = torch.export.export(Block(), (torch.randn(3, 5, 16),))
+exported = torch_stablehlo.export(ep)
+print(exported.text)
+print([(a.name, a.kind, a.shape) for a in exported.args])
+print([(r.name, r.kind, r.shape) for r in exported.results])
+```
+
+The last two lines print:
+
+```
+[('proj.weight', 'parameter', (8, 16)), ('proj.bias', 'parameter', (8,)), ('scale', 'buffer', (8,)), ('x', 'input', (3, 5, 16))]
+[('output0', 'output', (3, 5, 8))]
+```
+
 `torch_stablehlo.export(ep)` decomposes `ep` to Core ATen and returns an `Exported`:
 
 | `Exported` Field | Content                                                                               |
