@@ -1,8 +1,11 @@
-"""Ops lowered through PyTorch's decompositions: `decomp.TORCH_DECOMP_OPS`."""
+"""Ops lowered through PyTorch's decompositions: `decomp.TORCH_DECOMP_OPS` and
+`decomp.EXTRA_DECOMPOSITIONS`."""
 
 import torch
 
 from tests.harness import F32, Case, cases, inputs
+
+S = (4, 6)
 
 CASES = [
     Case(
@@ -28,6 +31,13 @@ CASES = [
             torch.zeros(3, dtype=d),
             torch.ones(3, dtype=d),
         ),
+        F32,
+    ),
+    # Backward ops
+    Case(
+        'weight_norm_interface_backward',
+        lambda gy, v, g, n: torch.ops.aten._weight_norm_interface_backward(gy, v, g, n, 0),
+        inputs(S, S, (4, 1), (4, 1)),
         F32,
     ),
 ]

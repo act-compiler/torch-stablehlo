@@ -66,19 +66,20 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Norms, softmax, and attention
 
-| op                                           | decomposes to                                                                                                          |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `layer_norm`                                 | `native_layer_norm`                                                                                                    |
-| `group_norm`                                 | `native_group_norm`                                                                                                    |
-| `instance_norm`                              | `_native_batch_norm_legit_functional`, `alias`, `copy`, `mean.dim`, `repeat`, `view`                                   |
-| `softmax.int`                                | `_softmax`                                                                                                             |
-| `log_softmax.int`                            | `_log_softmax`                                                                                                         |
-| `_safe_softmax`                              | `_softmax`, `all.dim`, `eq.Scalar`, `where.self`, `zeros_like`                                                         |
-| `_scaled_dot_product_attention_math`         | `_softmax`, `all.dim`, `bmm`, `eq.Scalar`, `expand`, `mul.Scalar`, `transpose.int`, `view`, `where.self`, `zeros_like` |
-| `_batch_norm_no_update`                      | `_to_copy`, `add.Tensor`, `empty.memory_format`, `mul.Tensor`, `new_zeros`, `rsqrt`, `sub.Tensor`, `unsqueeze`         |
-| `native_batch_norm`, not training            | `_native_batch_norm_legit_no_training`                                                                                 |
-| `batch_norm_backward`, training              | `mul.Tensor`, `sub.Tensor`, `sum.dim_IntList`, `unsqueeze`                                                             |
-| `_scaled_dot_product_attention_math_for_mps` | the ops of `_scaled_dot_product_attention_math`, by `decomp.EXTRA_DECOMPOSITIONS`                                      |
+| op                                           | decomposes to                                                                                                                                                                           |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer_norm`                                 | `native_layer_norm`                                                                                                                                                                     |
+| `group_norm`                                 | `native_group_norm`                                                                                                                                                                     |
+| `instance_norm`                              | `_native_batch_norm_legit_functional`, `alias`, `copy`, `mean.dim`, `repeat`, `view`                                                                                                    |
+| `softmax.int`                                | `_softmax`                                                                                                                                                                              |
+| `log_softmax.int`                            | `_log_softmax`                                                                                                                                                                          |
+| `_safe_softmax`                              | `_softmax`, `all.dim`, `eq.Scalar`, `where.self`, `zeros_like`                                                                                                                          |
+| `_scaled_dot_product_attention_math`         | `_softmax`, `all.dim`, `bmm`, `eq.Scalar`, `expand`, `mul.Scalar`, `transpose.int`, `view`, `where.self`, `zeros_like`                                                                  |
+| `_batch_norm_no_update`                      | `_to_copy`, `add.Tensor`, `empty.memory_format`, `mul.Tensor`, `new_zeros`, `rsqrt`, `sub.Tensor`, `unsqueeze`                                                                          |
+| `native_batch_norm`, not training            | `_native_batch_norm_legit_no_training`                                                                                                                                                  |
+| `batch_norm_backward`, training              | `mul.Tensor`, `sub.Tensor`, `sum.dim_IntList`, `unsqueeze`                                                                                                                              |
+| `_weight_norm_interface_backward`            | ATen's `_weight_norm_differentiable_backward` in f32, each gradient rounded once, by `decomp.EXTRA_DECOMPOSITIONS`: `div.Tensor`, `mul.Tensor`, `sub.Tensor`, `sum.dim_IntList`, `view` |
+| `_scaled_dot_product_attention_math_for_mps` | the ops of `_scaled_dot_product_attention_math`, by `decomp.EXTRA_DECOMPOSITIONS`                                                                                                       |
 
 ## Activations
 
