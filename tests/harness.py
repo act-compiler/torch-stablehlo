@@ -100,22 +100,22 @@ def check(ep, tensors, exported, outs):
     assert next(users, None) is None, 'declared outputs without a result'
 
 
-def run_on_device(module, args, shapes=None):
+def run_on_device(module, args, shapes=None, strict=False):
     """`export_and_run` of `module` and `args`, both moved to `DEVICE`."""
     module = module.to(DEVICE)
     args = pytree.tree_map_only(torch.Tensor, lambda t: t.to(DEVICE), tuple(args))
-    return export_and_run(module, args, shapes)
+    return export_and_run(module, args, shapes, strict)
 
 
-def export_and_run(module, args, shapes=None):
+def export_and_run(module, args, shapes=None, strict=False):
     """Export `module` on `DEVICE`, run and check it on XLA CPU, and return its results as PyTorch
     tensors.
 
-    `shapes` is its `dynamic_shapes`. `args` stay on their device.
+    `shapes` is its `dynamic_shapes`, and `strict` exports it with Dynamo. `args` stay on their device.
     """
     # Factory calls in the program create tensors on `DEVICE`.
     with torch.device(DEVICE):
-        ep = torch.export.export(module, args, dynamic_shapes=shapes)
+        ep = torch.export.export(module, args, dynamic_shapes=shapes, strict=strict)
     return run_exported(ep, args)
 
 
@@ -158,7 +158,8 @@ def xfail(raises, reason):
 class Case:
     """One op test: `fn` on `inputs(dtype)` for each of `dtypes`.
 
-    `marks` are its pytest marks, and `shapes` its inputs' `dynamic_shapes`.
+    `marks` are its pytest marks, `shapes` its inputs' `dynamic_shapes`, and `strict` exports it
+    with Dynamo.
     """
 
     name: str
@@ -167,6 +168,7 @@ class Case:
     dtypes: tuple
     marks: object = ()
     shapes: object = None
+    strict: bool = False
 
     def __str__(self):
         return self.name
@@ -182,7 +184,7 @@ def cases(items):
     def test(case, dtype):
         # `Fn` takes its inputs as one tuple.
         shapes = None if case.shapes is None else (case.shapes,)
-        run_on_device(Fn(case.fn).eval(), case.inputs(dtype), shapes)
+        run_on_device(Fn(case.fn).eval(), case.inputs(dtype), shapes, strict=case.strict)
 
     return test
 
