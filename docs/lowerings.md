@@ -468,6 +468,38 @@ Module: `torch_stablehlo.lower.tensor`, with the submodules `shape`, `padding`, 
 | `logspace` (`.default`, `.Tensor_Tensor`, `.Tensor_Scalar`, `.Scalar_Tensor`)                                   | `torch._refs.logspace`                                                                                 | `base ^ x` over `linspace`'s points, both in f64, rounded once; for complex ends, in the complex counterpart of the default dtype; for an integer dtype, float ends truncated and tensor ends rounded to it |
 | `range.step`, `range`                                                                                           | ATen kernel `range_out`                                                                                | `start + step * iota` in the CPU accumulate type, rounded once: f64 for f32 and f64, f32 for bf16 and f16, and i64 for integers                                                                             |
 
+## Random ops
+
+Module: `torch_stablehlo.lower.random.draws`.
+
+- Every random op takes bits from `stablehlo.rng_bit_generator` with `THREE_FRY` on the `rng_state` argument, and advances it.
+- `@main` takes `rng_state`, the `ui64[2]` RNG state, and returns it advanced.
+- `u` is U[0, 1), as in ATen's `uniform_real_distribution`: the low `digits` bits times `2^-digits`, in f32 for bf16 and f16.
+  - `digits` is 53 for f64, 24 for f32, 11 for f16, and 8 for bf16.
+- `z` is N(0, 1) by the Box-Muller transform, as in ATen's `normal_distribution`: `sqrt(-2 log1p(-u2)) * cos(2 pi u1)`.
+- A `.generator` overload accepts only `generator=None`, as a `Generator` object would be a TorchBind input.
+
+### Continuous distributions
+
+| op                                                                                                              | definition                                | StableHLO                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `rand`, `rand_like` (`.default`, `.generator`)                                                                  | ATen composite                            | `u`; for a complex dtype, the real and imaginary parts each `u` in its real dtype                           |
+| `uniform`                                                                                                       | `torch._decomp.decompositions.uniform`    | `u * (to - from) + from` in f32; for a complex dtype, each part sampled the same way                        |
+| `randn`, `randn_like` (`.default`, `.generator`)                                                                | `torch._refs.randn`, ATen composite       | `z`; for a complex dtype, each part `z / sqrt(2)`                                                           |
+| `normal_functional`, `normal.float_float`, `normal.Tensor_float`, `normal.float_Tensor`, `normal.Tensor_Tensor` | `torch._refs.normal_functional`, `normal` | `std * z + mean` in f32; for a complex dtype, each part with standard deviation `std / sqrt(2)`             |
+| `log_normal`                                                                                                    | `torch._refs.log_normal`                  | `exp(std * z + mean)` in f32                                                                                |
+| `exponential`                                                                                                   | `torch._refs.exponential`                 | `-1 / rate * log(v)` in f32 with `v = 1 - u`, the log taken as `-eps / 2` for `v >= 1 - eps / 2`            |
+| `cauchy`                                                                                                        | `torch._refs.cauchy`                      | `median + sigma * tan(pi * (u - 0.5))` in f32                                                               |
+| `geometric`                                                                                                     | `torch._refs.geometric`                   | `floor(log1p(-u) / log1p(-p)) + 1` in f32; for an integer dtype, `ceil(log(u) / log1p(-p))` with `u` in f64 |
+
+### Discrete distributions
+
+| op                                  | definition                            | StableHLO                                                                                                                |
+| ----------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `bernoulli.p`, `bernoulli.Tensor`   | ATen kernel                           | `u < p`, with `u` sampled in f32 and both compared in their promoted dtype                                               |
+| `rrelu_with_noise_functional`       | ATen kernel `_rrelu_with_noise_train` | in f32, in training: `x * r` with noise `r = u * (upper - lower) + lower` where `x <= 0`, and `x` with noise 1 elsewhere |
+| `rrelu_with_noise_functional`, eval | ATen kernel                           | `leaky_relu` with slope `(lower + upper) / 2`, the noise unchanged                                                       |
+
 ## Linear algebra
 
 Module: `torch_stablehlo.lower.linalg`.

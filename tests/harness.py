@@ -24,6 +24,8 @@ F32 = (torch.float32,)
 COMPLEX = (torch.complex64, torch.complex128)
 I64_ONLY = (torch.int64,)
 U8 = (torch.uint8,)
+# The RNG state fed to a program with random ops
+SEED = 42
 # The PyTorch device of each program, `cuda` under `--gpu`
 DEVICE = 'cpu'
 
@@ -52,9 +54,12 @@ def named(ep, args):
 
 
 def feed(exported, tensors):
-    """The arguments of `@main`, by `Arg.name` from `tensors`, each Python scalar as a 0-dim array
-    in its `Arg.dtype`."""
-    values = [tensors[a.name] for a in exported.args]
+    """The arguments of `@main`, by `Arg.name` from `tensors`, with a fixed `rng_state`, and each
+    Python scalar as a 0-dim array in its `Arg.dtype`."""
+    values = [
+        torch.full(a.shape, SEED, dtype=a.dtype) if a.kind == 'rng_state' else tensors[a.name]
+        for a in exported.args
+    ]
     return [
         to_np(v if isinstance(v, torch.Tensor) else torch.tensor(v, dtype=a.dtype))
         for v, a in zip(values, exported.args)
@@ -77,7 +82,7 @@ def check(ep, tensors, exported, outs):
     """Check each result's dtype and static sizes against what `ep` declares.
 
     A user output matches its declared value, and a `None` output has no result. A mutation or a
-    gradient matches the tensor it belongs to.
+    gradient matches the tensor it belongs to, and `rng_state` matches its argument.
     """
     values = ep.graph.output_node().args[0]
     specs = ep.graph_signature.output_specs
@@ -89,6 +94,8 @@ def check(ep, tensors, exported, outs):
     for r, o in zip(exported.results, outs, strict=True):
         if r.kind in ('output', 'loss'):
             sizes, dtype = next(users)
+        elif r.kind == 'rng_state':
+            sizes, dtype = r.shape, r.dtype
         else:
             sizes, dtype = declared(tensors[r.name])
         assert o.dtype == STORAGE_DTYPES.get(dtype, dtype), (

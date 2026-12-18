@@ -83,25 +83,26 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Activations
 
-| op              | decomposes to                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------------ |
-| `relu6`         | `hardtanh`                                                                                             |
-| `celu`          | `expm1`, `gt.Scalar`, `where.self`                                                                     |
-| `selu`          | `elu`                                                                                                  |
-| `threshold`     | `le.Scalar`, `scalar_tensor`, `where.self`                                                             |
-| `softshrink`    | `abs`, `gt.Scalar`, `mul.Tensor`, `sign`, `sub.Tensor`, `where.self`                                   |
-| `hardshrink`    | `abs`, `le.Scalar`, `scalar_tensor`, `where.self`                                                      |
-| `log_sigmoid`   | `abs`, `exp`, `log1p`, `minimum`, `neg`, `new_zeros`, `sub.Tensor`                                     |
-| `tanhshrink`    | `sub.Tensor`, `tanh`                                                                                   |
-| `softsign`      | `abs`, `add.Tensor`, `div.Tensor`                                                                      |
-| `prelu`         | `gt.Scalar`, `mul.Tensor`, `view`, `where.self`                                                        |
-| `silu`          | `mul.Tensor`, `sigmoid`                                                                                |
-| `silu_backward` | `add.Tensor`, `mul.Tensor`, `sigmoid`, `sub.Tensor`                                                    |
-| `softplus`      | `div.Tensor`, `exp`, `gt.Scalar`, `log1p`, `mul.Tensor`, `where.self`                                  |
-| `mish`          | `exp`, `gt.Scalar`, `log1p`, `mul.Tensor`, `tanh`, `where.self`                                        |
-| `mish_backward` | `add.Tensor`, `exp`, `gt.Scalar`, `log1p`, `mul.Tensor`, `sigmoid`, `sub.Tensor`, `tanh`, `where.self` |
-| `hardswish`     | `add.Tensor`, `clamp`, `div.Tensor`, `mul.Tensor`                                                      |
-| `glu`           | `mul.Tensor`, `sigmoid`, `slice.Tensor`                                                                |
+| op                                    | decomposes to                                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `relu6`                               | `hardtanh`                                                                                             |
+| `celu`                                | `expm1`, `gt.Scalar`, `where.self`                                                                     |
+| `selu`                                | `elu`                                                                                                  |
+| `threshold`                           | `le.Scalar`, `scalar_tensor`, `where.self`                                                             |
+| `softshrink`                          | `abs`, `gt.Scalar`, `mul.Tensor`, `sign`, `sub.Tensor`, `where.self`                                   |
+| `hardshrink`                          | `abs`, `le.Scalar`, `scalar_tensor`, `where.self`                                                      |
+| `log_sigmoid`                         | `abs`, `exp`, `log1p`, `minimum`, `neg`, `new_zeros`, `sub.Tensor`                                     |
+| `tanhshrink`                          | `sub.Tensor`, `tanh`                                                                                   |
+| `softsign`                            | `abs`, `add.Tensor`, `div.Tensor`                                                                      |
+| `prelu`                               | `gt.Scalar`, `mul.Tensor`, `view`, `where.self`                                                        |
+| `silu`                                | `mul.Tensor`, `sigmoid`                                                                                |
+| `silu_backward`                       | `add.Tensor`, `mul.Tensor`, `sigmoid`, `sub.Tensor`                                                    |
+| `softplus`                            | `div.Tensor`, `exp`, `gt.Scalar`, `log1p`, `mul.Tensor`, `where.self`                                  |
+| `mish`                                | `exp`, `gt.Scalar`, `log1p`, `mul.Tensor`, `tanh`, `where.self`                                        |
+| `mish_backward`                       | `add.Tensor`, `exp`, `gt.Scalar`, `log1p`, `mul.Tensor`, `sigmoid`, `sub.Tensor`, `tanh`, `where.self` |
+| `hardswish`                           | `add.Tensor`, `clamp`, `div.Tensor`, `mul.Tensor`                                                      |
+| `glu`                                 | `mul.Tensor`, `sigmoid`, `slice.Tensor`                                                                |
+| `rrelu_with_noise_backward`, training | `mul.Tensor`                                                                                           |
 
 ## Losses and distances
 
@@ -198,6 +199,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 | op                     | decomposes to                                                                                                     |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `bernoulli`            | `_to_copy`, `lt.Tensor`, `rand`                                                                                   |
 | `out_dtype`            | its dense definition: the op in the promoted dtype, then `_to_copy`; on CUDA an int8 `mm` into int32 as `_int_mm` |
 | `_efficientzerotensor` | `zeros`, by `decomp.EXTRA_DECOMPOSITIONS`                                                                         |
 

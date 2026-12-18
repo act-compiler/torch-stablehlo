@@ -69,8 +69,8 @@ The last two lines print:
 | `shape`     | PyTorch's shape, as a tuple of ints, with `None` for each dynamic dimension                 |
 | `dtype`     | PyTorch's dtype                                                                             |
 
-- **Argument kinds**: `parameter`, `buffer`, `constant`, and `input`.
-- **Result kinds**: `output`, `loss`, `buffer_mutation`, `parameter_mutation`, `input_mutation`, `parameter_gradient`, and `input_gradient`.
+- **Argument kinds**: `parameter`, `buffer`, `constant`, `input`, and `rng_state`.
+- **Result kinds**: `output`, `loss`, `buffer_mutation`, `parameter_mutation`, `input_mutation`, `parameter_gradient`, `input_gradient`, and `rng_state`.
 - **Names of results**: a mutation or a gradient has the name of the parameter, buffer, or input it belongs to.
   - The loss counts as a user output, so it is named `output<i>` as well.
 
@@ -82,6 +82,7 @@ A `chlo` op appears only where StableHLO has no equivalent op, such as `chlo.erf
 - **Arguments**: weights, buffers, constants, and inputs are arguments of `@main`, never inlined constants.
   - A weight, buffer, or constant that the program never reads is not an argument.
   - Every tensor input and symbolic scalar input stays an argument.
+- **Random ops**: a program with random ops takes and returns `rng_state`, the RNG state as a `tensor<2xui64>`, after all other arguments and results.
 - **Dynamic shapes**: a symbolic size or a data-dependent size is a dynamic dimension, `?` in the MLIR type.
 - **Scalars**: a symbolic scalar input is a 0-dim tensor, and so is a symbolic or Python scalar result.
   - Its element type is `i1` for a bool, `i64` for an int, and `f64` for a float.
