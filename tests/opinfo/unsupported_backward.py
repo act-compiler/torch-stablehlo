@@ -51,7 +51,6 @@ UNSUPPORTED = (
                 'linalg.pinv.hermitian',
                 'linalg.pinv.singular',
                 'linalg.polar',
-                'linalg.qr',
                 'linalg.slogdet',
                 'linalg.solve_ex',
                 'linalg.svdvals',
@@ -173,20 +172,12 @@ JOINT = {
     'istft': [(RuntimeError, COMPLEX_SLICE)],
     'linalg.eig': [(ValueError, 'PyTorch: makes no joint graph over an effect token')],
     'linalg.eigvals': [(ValueError, 'PyTorch: makes no joint graph over an effect token')],
-    'linalg.householder_product': [
-        (NI, 'an op with no lowering', F32),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
     'linalg.inv': [(IndexError, 'PyTorch: makes no joint graph over an effect token')],
     'linalg.lu_factor': [(IndexError, 'PyTorch: makes no joint graph over an effect token')],
     'linalg.solve': [(IndexError, 'PyTorch: makes no joint graph over an effect token')],
     'linalg.tensorinv': [(IndexError, 'PyTorch: makes no joint graph over an effect token')],
     'linalg.tensorsolve': [(IndexError, 'PyTorch: makes no joint graph over an effect token')],
     'nn.functional.linear_cross_entropy.chunked_none': [(NI, 'an op with no lowering')],
-    'ormqr': [
-        (NI, 'an op with no lowering', F32),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
     'stft': [
         (RuntimeError, COMPLEX_SLICE, (torch.float32, torch.bfloat16)),
         (NI, 'an op with no lowering', C64),
@@ -224,7 +215,6 @@ STEP = {
     'istft': [(DataDependentOutputException, 'PyTorch: a data-dependent equal()')],
     'linalg.eig': [(NI, 'an op with no lowering')],
     'linalg.eigvals': [(NI, 'an op with no lowering')],
-    'linalg.householder_product': [(NI, 'an op with no lowering')],
     'linalg.inv': [(NI, 'an op with no lowering')],
     'linalg.lu_factor': [(NI, 'an op with no lowering')],
     'linalg.solve': [(NI, 'an op with no lowering')],
@@ -236,7 +226,6 @@ STEP = {
             'PyTorch: its custom op writes an out= argument, which does not support autograd',
         )
     ],
-    'ormqr': [(NI, 'an op with no lowering')],
     'stft': [(NI, 'an op with no lowering')],
     'tensor_split': [
         (RuntimeError, 'PyTorch: make_fx cannot trace data-dependent section indices')
