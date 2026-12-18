@@ -2,6 +2,7 @@
 
 import pytest
 import torch
+import torch.nn.functional as F
 from torch.export import Dim
 
 from tests.harness import DEVICE, Fn, run_on_device
@@ -10,6 +11,59 @@ from torch_stablehlo import export
 
 def exported(module, args):
     return export(torch.export.export(module, args))
+
+
+class Block(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.proj = torch.nn.Linear(16, 8)
+        self.register_buffer('scale', torch.full((8,), 0.5))
+
+    def forward(self, x):
+        return F.silu(self.proj(x)) * self.scale
+
+
+def test_signature():
+    module = Block().to(torch.bfloat16).eval()
+    x = torch.randn(3, 5, 16).to(torch.bfloat16)
+    ex = exported(module, (x,))
+    assert [(a.name, a.kind, a.shape) for a in ex.args] == [
+        ('proj.weight', 'parameter', (8, 16)),
+        ('proj.bias', 'parameter', (8,)),
+        ('scale', 'buffer', (8,)),
+        ('x', 'input', (3, 5, 16)),
+    ]
+    assert [(r.name, r.kind, r.shape, r.dtype) for r in ex.results] == [
+        ('output0', 'output', (3, 5, 8), torch.bfloat16)
+    ]
+    run_on_device(module, (x,))
+
+
+class Counter(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.proj = torch.nn.Linear(4, 4)
+        self.register_buffer('seen', torch.zeros(4))
+
+    def forward(self, x):
+        self.seen.add_(x.sum(0))
+        return self.proj(x)
+
+
+def test_buffer_mutation():
+    x = torch.randn(2, 4)
+    ex = exported(Counter().eval(), (x,))
+    assert [(a.name, a.kind) for a in ex.args] == [
+        ('proj.weight', 'parameter'),
+        ('proj.bias', 'parameter'),
+        ('seen', 'buffer'),
+        ('x', 'input'),
+    ]
+    assert [(r.name, r.kind) for r in ex.results] == [
+        ('seen', 'buffer_mutation'),
+        ('output0', 'output'),
+    ]
+    run_on_device(Counter().eval(), (x,))
 
 
 class Stepped(torch.nn.Module):

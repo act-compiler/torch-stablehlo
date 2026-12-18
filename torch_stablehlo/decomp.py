@@ -9,13 +9,18 @@ from torch.fx.experimental.proxy_tensor import ProxyTorchDispatchMode
 
 from . import lower
 
+# Ops outside the default table that PyTorch decomposes in `torch._decomp`
+TORCH_DECOMP_OPS = (torch.ops.aten.addmm.dtype,)
+
 
 def table():
     """The decomposition table, without the ops that have a lowering.
 
-    It merges PyTorch's default table, `_stack`, and `out_dtype`.
+    It merges PyTorch's default table, `TORCH_DECOMP_OPS`, `_stack`, and `out_dtype`.
     """
     table = torch.export.default_decompositions()
+    for op in TORCH_DECOMP_OPS:
+        table[op] = torch._decomp.decomposition_table[op]
     # `_stack` by `torch._refs.stack`
     table[torch.ops.aten._stack.default] = torch._refs.stack
     table[torch.ops.higher_order.out_dtype] = out_dtype_dense

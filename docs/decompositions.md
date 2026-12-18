@@ -3,6 +3,7 @@
 This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering, and the ops that each one becomes.
 
 - `decompose` runs `run_decompositions` with `torch.export.default_decompositions()` and the entries below, minus every op in `LOWER`, so each op with a lowering is preserved.
+  - `decomp.TORCH_DECOMP_OPS`: the `torch._decomp` entries of these ops, which the default table lacks.
   - `_stack` by `torch._refs.stack`, and `out_dtype` by `out_dtype_dense`.
 - An entry also applies to an op that has a `CompositeImplicitAutograd` (CIA) kernel as well as a CPU or CUDA kernel, such as `silu_backward`, which `run_decompositions` would otherwise preserve.
 - Every other op is decomposed by PyTorch's own decomposition, in the dtypes that it specifies, such as `mse_loss` in f32 by `pw_cast_for_opmath`.
@@ -12,11 +13,15 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Contractions
 
-| op       | decomposes to                                           |
-| -------- | ------------------------------------------------------- |
-| `einsum` | `mul.Tensor`, `permute`, `sum.dim_IntList`, `unsqueeze` |
-| `outer`  | `mul.Tensor`, `view`                                    |
-| `kron`   | `_unsafe_view`, `mul.Tensor`                            |
+| op            | decomposes to                                                                     |
+| ------------- | --------------------------------------------------------------------------------- |
+| `linear`      | `addmm`, `t`, `view`                                                              |
+| `addmm.dtype` | `add.Tensor`, `mm.dtype`, `mul.Tensor`                                            |
+| `matmul`      | `dot`, `mm`, `mv`, `squeeze.dim`, `unsqueeze`                                     |
+| `einsum`      | `mul.Tensor`, `permute`, `sum.dim_IntList`, `unsqueeze`                           |
+| `tensordot`   | `dot`, `mm`, `mul.Tensor`, `permute`, `squeeze`, `sum`, `sum.dim_IntList`, `view` |
+| `outer`       | `mul.Tensor`, `view`                                                              |
+| `kron`        | `_unsafe_view`, `mul.Tensor`                                                      |
 
 ## Shapes
 
