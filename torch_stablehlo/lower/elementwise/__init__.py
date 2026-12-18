@@ -3,6 +3,7 @@ functions, and complex numbers."""
 
 from . import (  # noqa: F401
     activation,
+    backward,
     binary,
     compare,
     complex,
