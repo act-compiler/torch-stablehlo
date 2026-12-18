@@ -1,9 +1,11 @@
-"""View copies, ops `torch.export` rejects, and shape ops over dynamic dimensions."""
+"""Pads, view copies, ops `torch.export` rejects, and shape ops over dynamic dimensions."""
 
 import torch
+import torch.nn.functional as F
 
 from tests.harness import F32, Case, cases, inputs, xfail
 
+P3 = (2, 3, 4, 5, 6)
 # A dynamic dimension of at least 5, at dim 1
 S = torch.export.Dim('s', min=5)
 SEQ = ({1: S},)
@@ -11,6 +13,25 @@ SEQ = ({1: S},)
 N = torch.export.Dim('n')
 
 CASES = [
+    # Pads
+    Case(
+        'reflection_pad3d',
+        lambda x: F.pad(x, (1, 2, 2, 1, 1, 1), mode='reflect'),
+        inputs(P3),
+        F32,
+    ),
+    Case(
+        'replication_pad3d',
+        lambda x: F.pad(x, (1, 2, 2, 1, 1, 1), mode='replicate'),
+        inputs(P3),
+        F32,
+    ),
+    Case(
+        'reflection_pad_crop',
+        lambda x: F.pad(x, (-2, 1, 1, -3), mode='reflect'),
+        inputs((2, 4, 8, 8)),
+        F32,
+    ),
     Case('flip_scalar', lambda x: x.flip(0), lambda d: (torch.ones((), dtype=d),), F32),
     # Copies of views
     Case('detach_copy', lambda x: torch.ops.aten.detach_copy(x), inputs((4, 6)), F32),
@@ -84,6 +105,24 @@ DYNAMIC = [
     ),
     # Half of an odd size `2 * n + 1`, with `n` solved from it
     Case('odd_half', lambda a: a[: a.shape[0] // 2], inputs((9,)), F32, shapes=({0: 2 * N + 1},)),
+    # Pads over a dynamic batch size and dynamic padded dims
+    *(
+        Case(
+            f'{mode}_pad{len(pad) // 2}d{label}',
+            lambda a, mode=mode, pad=pad: F.pad(a, pad, mode=mode),
+            inputs((2, 3, 8, 7)[: 2 + len(pad) // 2]),
+            F32,
+            shapes=(
+                {0: N, **dict.fromkeys(range(2, 2 + len(pad) // 2), torch.export.Dim.DYNAMIC)},
+            ),
+        )
+        for mode, label, pad in (
+            ('replicate', '', (2, 1)),
+            ('replicate', '', (3, 0, 1, 2)),
+            ('reflect', '', (2, 1)),
+            ('reflect', '_crop', (-2, 1, 1, -3)),
+        )
+    ),
     Case('roll_flat', lambda a: torch.roll(a, -4), inputs((2, 8, 5)), F32, shapes=SEQ),
 ]
 

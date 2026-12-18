@@ -128,6 +128,12 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `count_nonzero` | `ne.Scalar`, `sum.dim_IntList`                                                                                |
 | `aminmax`       | `amax`, `amin`                                                                                                |
 
+## Padding
+
+| op                    | decomposes to      |
+| --------------------- | ------------------ |
+| `pad`, mode `reflect` | `reflection_pad1d` |
+
 ## Others
 
 | op                     | decomposes to                             |

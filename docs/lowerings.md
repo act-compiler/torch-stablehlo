@@ -177,9 +177,9 @@ Module: `torch_stablehlo.lower.index`.
 | ------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | `tril_indices`, `triu_indices` | `torch._refs.tril_indices`, `triu_indices` | the reference's trapezoid and rectangle index pairs, with the trapezoid computed in f64 as the reference does |
 
-## Shapes and creation
+## Shapes, padding, and creation
 
-Module: `torch_stablehlo.lower.tensor`, with the submodules `shape`, `create`, and `scalar`.
+Module: `torch_stablehlo.lower.tensor`, with the submodules `shape`, `padding`, `create`, and `scalar`.
 
 ### Views and copies
 
@@ -217,6 +217,14 @@ Module: `torch_stablehlo.lower.tensor`, with the submodules `shape`, `create`, a
 | `operator.add`, `sub`, `mul`, `truediv`, `floordiv`, `mod`, `pow`, `neg`, `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and_`, `or_`, `lshift`, `rshift`, `math.floor`, `ceil`, `trunc`, `round`, `torch.sym_float`, `sym_not`, `sym_ite`, `sym_max`, `sym_min`, `_sym_sqrt` | the program's scalar arithmetic | the SymInt, SymFloat, or SymBool expression as i64, f64, or i1; `//` and `%` floored, `round` to even, `&` and `\|` bitwise on integers, `<<` and `>>` by a `power` of 2, and `>>` by more than 62 giving the sign, as in Python |
 | `operator.getitem`                                                                                                                                                                                                                                                  | `torch.fx`                      | the indexed result of a multi-result op                                                                                                                                                                                          |
 | `_local_scalar_dense`                                                                                                                                                                                                                                               | ATen kernel                     | the single element as a 0-dim value: an integer as i64, a float as f64, and a bool unchanged                                                                                                                                     |
+
+### Padding
+
+| op                                                            | definition                                      | StableHLO                                                                                                                                                                                           |
+| ------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `constant_pad_nd`                                             | `torch._refs.constant_pad_nd`                   | `stablehlo.pad` with `value`, a negative pad cropping                                                                                                                                               |
+| `reflection_pad1d`, `reflection_pad2d`, `reflection_pad3d`    | `torch._decomp.decompositions._reflection_pad`  | per dim, last first: the rows past each edge sliced and reversed about it, then concatenated, a negative pad cropping; a dynamic dimension by one `gather` of rows `last - abs(last - abs(i - lo))` |
+| `replication_pad1d`, `replication_pad2d`, `replication_pad3d` | `torch._decomp.decompositions._replication_pad` | per dim, last first: the edge row broadcast past each edge, then concatenated, a negative pad cropping; a dynamic dimension by one `gather` of rows `clamp(i - lo, 0, n - 1)`                       |
 
 ### Creation
 
