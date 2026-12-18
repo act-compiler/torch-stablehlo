@@ -100,7 +100,7 @@ A `chlo` op appears only where StableHLO has no equivalent op, such as `chlo.erf
 The error lists each such op with its node count and its first node.
 
 `export` issues a `UserWarning` of the form `<what>: <choice>` for each choice it makes on the program's behalf.
-Such a choice is a storage dtype.
+Such a choice is a storage dtype or a mapping where PyTorch leaves the behavior undefined.
 
 ## Testing
 

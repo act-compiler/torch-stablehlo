@@ -53,3 +53,4 @@ This page lists what `torch-stablehlo` does not support, and what it does not im
 | a size symbol at a non-sequence path of an input                                                                                    | a case in `graph.binding` for that path key                        |
 | a size symbol in `Sizes.expr` that no live value has as a size, either by itself or as the only unknown of a linear size expression | a value from which to read the symbol                              |
 | a size expression that `Sizes.expr` has no case for, such as `Where` or `CleanDiv` of `torch.utils._sympy.functions`                | that case, once `torch.export` produces a program that contains it |
+| fused `return_debug_mask` with varlen offsets, a dynamic dimension, or more keys than the mask declares                             | a mapping of the mask in that case                                 |
