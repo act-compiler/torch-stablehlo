@@ -96,7 +96,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `hardswish`     | `add.Tensor`, `clamp`, `div.Tensor`, `mul.Tensor`                                                      |
 | `glu`           | `mul.Tensor`, `sigmoid`, `slice.Tensor`                                                                |
 
-## Losses
+## Losses and distances
 
 | op                                 | decomposes to                                                                                                                                                                |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -109,6 +109,9 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `binary_cross_entropy`             | `full`, `log`, `log1p`, `maximum`, `mean`, `mul.Tensor`, `neg`, `sub.Tensor`                                                                                                 |
 | `binary_cross_entropy_with_logits` | `abs`, `exp`, `log1p`, `mean`, `minimum`, `mul.Tensor`, `neg`, `new_zeros`, `sub.Tensor`                                                                                     |
 | `kl_div`                           | `eq.Scalar`, `exp`, `isnan`, `log`, `mean`, `mul.Tensor`, `scalar_tensor`, `sub.Tensor`, `where.self`                                                                        |
+| `cosine_similarity`                | `clamp.Tensor`, `clone`, `div.Tensor`, `linalg_vector_norm`, `mul.Tensor`, `scalar_tensor`, `sum.dim_IntList`                                                                |
+| `pairwise_distance`                | `add.Scalar`, `linalg_vector_norm`, `sub.Tensor`                                                                                                                             |
+| `cdist`                            | `_cdist_forward`                                                                                                                                                             |
 
 ## Elementwise math
 
@@ -172,6 +175,13 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `pad`, mode `circular`          | `copy`, `new_empty`, `slice.Tensor`, `slice_scatter`                                                                                                        |
 | `im2col`                        | `add.Tensor`, `arange.start_step`, `constant_pad_nd`, `index.Tensor`, `permute`, `unsqueeze`, `view`                                                        |
 | `col2im`                        | `add.Tensor`, `arange.start_step`, `constant_pad_nd`, `index_put`, `new_zeros`, `permute`, `unsqueeze`, `view`                                              |
+
+## Linear algebra
+
+| op                   | decomposes to                |
+| -------------------- | ---------------------------- |
+| `linalg_norm`        | `linalg_vector_norm`         |
+| `linalg_matrix_norm` | `amax`, `linalg_vector_norm` |
 
 ## Others
 
