@@ -7,7 +7,7 @@ import math
 
 import torch
 
-from ...builder import opmath, shlo, static, storage_dtype, tensor_type
+from ...builder import opmath, shape_of, shlo, static, storage_dtype, tensor_type
 from ...compare import compare_values
 from .. import lowers
 
@@ -83,6 +83,23 @@ def affine(B, x, scale, shift, sizes, acc):
     if isinstance(shift, torch.fx.Node) or shift != 0:
         x = shlo.AddOp(x, B.operand(shift, sizes, acc)).result
     return x
+
+
+def dropout_mask(B, sizes, p, dtype):
+    """Dropout's keep mask of shape `sizes`: true where a U[0, 1) sample for `dtype` exceeds `p`."""
+    acc = opmath(dtype)
+    return compare_values(uniform(B, sizes, dtype), B.const(p, acc, sizes), 'GT', acc)
+
+
+def dropout(B, x, p, dtype):
+    """`native_dropout`'s decomposition: `x` masked and scaled by `1 / (1 - p)`, and the mask."""
+    sizes, acc = shape_of(x), opmath(dtype)
+    if p == 1:
+        return B.const(0, dtype, sizes), B.const(False, torch.bool, sizes)
+    keep = dropout_mask(B, sizes, p, dtype)
+    kept = shlo.SelectOp(keep, B.convert(x, acc), B.const(0, acc, sizes)).result
+    scaled = shlo.MulOp(kept, B.const(1.0 / (1.0 - p), acc, sizes)).result
+    return B.convert(scaled, dtype), keep
 
 
 @lowers_random(
@@ -213,6 +230,14 @@ def bernoulli(B, node, x, p, **kwargs):
     promoted = f32 if not isinstance(p, torch.fx.Node) else torch.promote_types(f32, B.dtype(p))
     u = B.convert(uniform(B, sizes, f32), promoted)
     return B.convert(compare_values(u, B.operand(p, sizes, promoted), 'LT', promoted), dtype)
+
+
+@lowers_random(torch.ops.aten.native_dropout.default)
+def native_dropout(B, node, x, p, train):
+    sizes, dtype = B.out(node, 0)
+    if not train or p == 0:
+        return B.v(x), B.const(True, torch.bool, sizes)
+    return dropout(B, B.v(x), p, dtype)
 
 
 @lowers_random(torch.ops.aten.rrelu_with_noise_functional.default)
