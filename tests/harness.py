@@ -2,21 +2,26 @@
 
 `export_and_run` exports a program with `torch.export` and `torch_stablehlo.export`, applies the
 consumer passes, and runs `@main` on XLA CPU. Each result's dtype and static sizes must match the
-declared output. `run_on_device` first moves the program and its inputs to `DEVICE`.
+declared output. `run_on_device` first moves the program and its inputs to `DEVICE`. `joint` and
+`step` run the same check on a loss and its gradients.
 """
 
 from dataclasses import dataclass
 
 import pytest
 import torch
+from torch.export.experimental import _export_forward_backward
 from torch.export.graph_signature import InputKind, OutputKind
+from torch.fx.experimental.proxy_tensor import make_fx
 from torch.utils import _pytree as pytree
 
 from tests.consumer.xla_run import from_np, to_np, xla_run
 from torch_stablehlo import export
 
 # Dtype sets that a case runs in
+FLOATS = (torch.float32, torch.bfloat16, torch.float16)
 F32 = (torch.float32,)
+COMPLEX = (torch.complex64, torch.complex128)
 I64_ONLY = (torch.int64,)
 # The PyTorch device of each program, `cuda` under `--gpu`
 DEVICE = 'cpu'
@@ -110,10 +115,37 @@ def export_and_run(module, args, shapes=None):
     # Factory calls in the program create tensors on `DEVICE`.
     with torch.device(DEVICE):
         ep = torch.export.export(module, args, dynamic_shapes=shapes)
+    return run_exported(ep, args)
+
+
+def run_exported(ep, args):
+    """Export `ep`, run and check it on `args` on XLA CPU, and return its results as PyTorch
+    tensors."""
     exported, tensors = export(ep), named(ep, args)
     outs = [from_np(o) for o in xla_run(exported.text, feed(exported, tensors))]
     check(ep, tensors, exported, outs)
     return outs
+
+
+def joint(module, args, shapes=None):
+    """`run_exported` of the joint graph of `module`, whose first output is a scalar loss.
+
+    The joint graph adds the loss's gradient for each parameter and each input that requires one.
+    """
+    with torch.device(DEVICE):
+        ep = torch.export.export(module, args, dynamic_shapes=shapes)
+        ep = _export_forward_backward(ep)
+    return run_exported(ep, args)
+
+
+def step(fn, args, shapes=None):
+    """`export_and_run` of `fn`, which computes its own gradients, after `make_fx` traces it,
+    symbolically when `shapes` is given."""
+    # Dynamo makes a size dynamic once it varies, so each step traces as a fresh process does.
+    torch._dynamo.reset()
+    with torch.device(DEVICE):
+        module = make_fx(fn, tracing_mode='symbolic' if shapes else 'fake')(*args)
+    return export_and_run(module, args, shapes)
 
 
 def xfail(raises, reason):
