@@ -9,6 +9,7 @@ S = (16, 32)
 CASES = [
     # Binary ops
     Case('fmod_scalar', lambda a: torch.fmod(a, 0.3), inputs(S), F32),
+    Case('copysign_scalar', lambda a: torch.copysign(a, -1.0), inputs(S), F32),
     Case(
         'remainder_scalar_tensor',
         lambda a: torch.ops.aten.remainder.Scalar_Tensor(2.5, a),

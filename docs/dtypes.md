@@ -8,7 +8,7 @@ This page describes the dtypes in which the exported ops compute, and how `torch
 - **In f32**: where a row says "in f32", bf16 and f16 operands are converted to f32 once, the formula runs in f32, and each result is converted back once.
   - An f32 or f64 operand is not converted, so the formula runs in its own dtype.
   - f32 is PyTorch's opmath type for bf16 and f16, and the computation dtype that `torch._refs` uses for them.
-- **Python scalars**: a binary op with a Python scalar operand, or with an `alpha` other than 1, is computed in f32 as above.
+- **Python scalars**: a binary op with a Python scalar operand, or with an `alpha` other than 1, is computed in f32 as above, but `copysign` stays in the result dtype.
 - **Mixed dtypes**: a binary op or comparison of tensors of two dtypes is computed in the opmath type of the promoted dtype, as in `torch._refs`.
 - **Reductions**: a sum or product of bf16 or f16 accumulates in f32 and is converted back once.
   - A max or min is computed in the input dtype.

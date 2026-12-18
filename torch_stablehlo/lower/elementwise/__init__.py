@@ -1,3 +1,12 @@
-"""Elementwise lowerings: arithmetic, comparisons, activations, and complex numbers."""
+"""Elementwise lowerings: arithmetic, comparisons, activations, floating-point manipulation
+functions, and complex numbers."""
 
-from . import activation, binary, compare, complex, division, unary  # noqa: F401
+from . import (  # noqa: F401
+    activation,
+    binary,
+    compare,
+    complex,
+    division,
+    float_parts,
+    unary,
+)
