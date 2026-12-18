@@ -1,8 +1,8 @@
-"""Shifts and bitwise ops, and their Scalar overloads."""
+"""Shifts and bitwise ops, and the Scalar overloads of those and of `div`."""
 
 import torch
 
-from tests.harness import I64_ONLY, Case, cases, ints, randint
+from tests.harness import F32, I64_ONLY, Case, cases, inputs, ints, randint
 
 S = (16, 32)
 # Integers in [0, 50) in the case's dtype
@@ -18,6 +18,13 @@ CASES = [
         I64_ONLY,
     ),
     Case('bitwise_and_int', lambda a: a & 15, NATURALS, I64_ONLY),
+    # Scalar overloads, called directly
+    Case(
+        'div_floor_scalar_op',
+        lambda a: torch.ops.aten.div.Scalar_mode(a, 0.3, rounding_mode='floor'),
+        inputs(S),
+        F32,
+    ),
     Case(
         'bitwise_or_scalar',
         lambda a: torch.ops.aten.bitwise_or.Scalar(a, 6),

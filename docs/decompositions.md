@@ -89,6 +89,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `logit`                                | `div.Tensor`, `gt.Scalar`, `log`, `lt.Scalar`, `scalar_tensor`, `sub.Tensor`, `where.self`                                                                   |
 | `logaddexp`                            | `abs`, `add.Tensor`, `eq.Tensor`, `exp`, `expand`, `ge.Tensor`, `log1p`, `logical_and`, `logical_not`, `mul.Tensor`, `ne.Scalar`, `sub.Tensor`, `where.self` |
 | `nan_to_num`                           | `eq.Scalar`, `isnan`, `scalar_tensor`, `where.self`                                                                                                          |
+| `frac`                                 | `sub.Tensor`, `trunc`                                                                                                                                        |
 | `xlogy.Tensor`                         | `eq.Scalar`, `isnan`, `log`, `mul.Tensor`, `scalar_tensor`, `where.self`                                                                                     |
 | `sinc`                                 | `div.Tensor`, `eq.Scalar`, `mul.Tensor`, `scalar_tensor`, `sin`, `where.self`                                                                                |
 | `special_entr`                         | `eq.Scalar`, `gt.Scalar`, `isnan`, `log`, `mul.Tensor`, `neg`, `scalar_tensor`, `where.self`                                                                 |
@@ -110,6 +111,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `heaviside`                 | `eq.Scalar`, `expand`, `isnan`, `logical_or`, `lt.Scalar`, `scalar_tensor`, `where.self`                                                        |
 | `isclose`                   | `abs`, `add.Scalar`, `bitwise_and.Tensor`, `bitwise_or.Tensor`, `eq.Tensor`, `le.Tensor`, `mul.Scalar`, `mul.Tensor`, `ne.Scalar`, `sub.Tensor` |
 | `isfinite`                  | `abs`, `eq.Tensor`, `mul.Tensor`, `ne.Scalar`                                                                                                   |
+| `floor_divide`              | `div.Tensor_mode`                                                                                                                               |
 | `square`                    | `pow.Tensor_Scalar`                                                                                                                             |
 | `rsub.Scalar`               | `sub.Tensor`                                                                                                                                    |
 | `float_power.Tensor_Scalar` | `_to_copy`, `pow.Tensor_Scalar`                                                                                                                 |

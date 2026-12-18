@@ -1,5 +1,5 @@
-"""Elementwise ops: a binary op with a Python scalar operand, `polygamma(0, x)`, and a composite op
-decomposed by PyTorch."""
+"""Elementwise ops: binary ops with a Python scalar operand, `polygamma(0, x)`, and a composite
+op decomposed by PyTorch."""
 
 import torch
 
@@ -7,8 +7,14 @@ from tests.harness import F32, Case, cases, inputs
 
 S = (16, 32)
 CASES = [
-    # A binary op
+    # Binary ops
     Case('fmod_scalar', lambda a: torch.fmod(a, 0.3), inputs(S), F32),
+    Case(
+        'remainder_scalar_tensor',
+        lambda a: torch.ops.aten.remainder.Scalar_Tensor(2.5, a),
+        inputs(S),
+        F32,
+    ),
     # Digamma as polygamma
     Case('polygamma_0', lambda a: torch.polygamma(0, a), inputs(S), F32),
     # A composite op, decomposed by PyTorch

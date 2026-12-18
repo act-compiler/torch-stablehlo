@@ -59,12 +59,21 @@ Module: `torch_stablehlo.lower.elementwise`.
 | `hardtanh`                                                                          | `torch._refs.nn.functional.hardtanh`                   | `clamp(min_val, x, max_val)`                                               |
 | `where.self`                                                                        | `torch._refs.where`                                    | `select`                                                                   |
 
-### Rounding
+### Division and rounding
 
-| op              | definition                  | StableHLO                                      |
-| --------------- | --------------------------- | ---------------------------------------------- |
-| `round`         | `torch._refs.round`         | `round_nearest_even`; the identity on integers |
-| `floor`, `ceil` | `torch._refs.floor`, `ceil` | `floor`, `ceil`; the identity on integers      |
+| op                                                                | definition                  | StableHLO                                                                                                                                                                                  |
+| ----------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `div.Tensor_mode`, `div.Scalar_mode`                              | `torch._refs.div`           | `trunc(x / y)` in f32 for `trunc`, and a `divide` on integers; for `floor`, the three rows below                                                                                           |
+| `div` floor, float                                                | `torch._refs.div`           | the reference's `_floor_divide_float`: `d = (x - fmod(x, y)) / y`, minus 1 where `fmod(x, y) != 0` and the signs of `x` and `y` differ, then `floor(d)`, plus 1 where `d - floor(d) > 0.5` |
+| `div` floor, edge cases                                           | `torch._refs.div`           | `d = 0` gives 0 with the sign of `x / y`, and `y = 0` gives `x / y`                                                                                                                        |
+| `div` floor, integer                                              | `torch._refs.div`           | `x / y`, minus 1 where `fmod(x, y) != 0` and the signs of `x` and `y` differ                                                                                                               |
+| `remainder.Tensor`, `remainder.Scalar`, `remainder.Scalar_Tensor` | `torch._refs.remainder`     | in f32: `r = fmod(x, y)`, plus `y` where `r != 0` and the signs of `r` and `y` differ                                                                                                      |
+| `trunc`                                                           | `torch._refs.trunc`         | `sign(x) * floor(abs(x))`; the identity on integers                                                                                                                                        |
+| `round`                                                           | `torch._refs.round`         | `round_nearest_even`; the identity on integers                                                                                                                                             |
+| `round.decimals`                                                  | `torch._refs.round`         | in f32: `round_nearest_even(x * 10^d) * 10^-d`                                                                                                                                             |
+| `floor`, `ceil`                                                   | `torch._refs.floor`, `ceil` | `floor`, `ceil`; the identity on integers                                                                                                                                                  |
+| `gcd`                                                             | `torch._refs.gcd`           | Euclid's algorithm on `abs(x)` and `abs(y)`, in a `while` loop until every remainder is 0                                                                                                  |
+| `lcm`                                                             | `torch._refs.lcm`           | `abs(x / g * y)` with `g = gcd(x, y)`, taken as 1 where it is 0; i8 and i16 computed in i32                                                                                                |
 
 ### Unary math
 
