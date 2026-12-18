@@ -159,7 +159,6 @@ EXPORTER = {
     'nn.functional.fractional_max_pool2d': (NI, 'an op with no lowering'),
     'nn.functional.fractional_max_pool3d': (NI, 'an op with no lowering'),
     'nn.functional.grid_sample': (NI, 'an op with no lowering'),
-    'nn.functional.interpolate.bilinear': (NI, 'an op with no lowering'),
     'nn.functional.linear_cross_entropy.chunked': (
         NI,
         'a torch_nn custom op with no lowering and no decomposition',
@@ -168,7 +167,6 @@ EXPORTER = {
         NI,
         'a torch_nn custom op with no lowering and no decomposition',
     ),
-    'nn.functional.upsample_bilinear': (NI, 'an op with no lowering'),
     'norm.nuc': (NI, 'an op with no lowering'),
     'ormqr': (NI, 'an op with no lowering'),
     'pca_lowrank': (NI, 'an op with no lowering'),

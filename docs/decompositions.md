@@ -174,21 +174,23 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Pooling, resampling, and padding
 
-| op                              | decomposes to                                                                                                                                               |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `max_pool2d`                    | `max_pool2d_with_indices`                                                                                                                                   |
-| `max_pool1d`                    | `max_pool2d_with_indices`, `squeeze.dim`, `unsqueeze`                                                                                                       |
-| `avg_pool1d`                    | `avg_pool2d`, `squeeze.dim`, `unsqueeze`                                                                                                                    |
-| `adaptive_avg_pool1d`           | `_adaptive_avg_pool2d`, `squeeze.dim`, `unsqueeze`                                                                                                          |
-| `upsample_nearest1d.vec`        | `_to_copy`, `add.Tensor`, `arange`, `index.Tensor`, `mul.Tensor`                                                                                            |
-| `_upsample_nearest_exact2d.vec` | `_to_copy`, `add.Tensor`, `arange`, `index.Tensor`, `mul.Tensor`, `unsqueeze`                                                                               |
-| `upsample_linear1d.vec`         | `_to_copy`, `add.Tensor`, `arange`, `clamp`, `index.Tensor`, `mul.Tensor`, `sub.Tensor`, `view`                                                             |
-| `upsample_bicubic2d.vec`        | `_to_copy`, `add.Tensor`, `arange`, `cat`, `clamp`, `floor`, `index.Tensor`, `mul.Tensor`, `slice.Tensor`, `squeeze.dim`, `sub.Tensor`, `unsqueeze`, `view` |
-| `upsample_trilinear3d.vec`      | `_to_copy`, `add.Tensor`, `arange`, `clamp`, `index.Tensor`, `mul.Tensor`, `sub.Tensor`, `view`                                                             |
-| `pad`, mode `reflect`           | `reflection_pad1d`                                                                                                                                          |
-| `pad`, mode `circular`          | `copy`, `new_empty`, `slice.Tensor`, `slice_scatter`                                                                                                        |
-| `im2col`                        | `add.Tensor`, `arange.start_step`, `constant_pad_nd`, `index.Tensor`, `permute`, `unsqueeze`, `view`                                                        |
-| `col2im`                        | `add.Tensor`, `arange.start_step`, `constant_pad_nd`, `index_put`, `new_zeros`, `permute`, `unsqueeze`, `view`                                              |
+| op                                                                             | decomposes to                                                                                                                                               |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `max_pool2d`                                                                   | `max_pool2d_with_indices`                                                                                                                                   |
+| `max_pool1d`                                                                   | `max_pool2d_with_indices`, `squeeze.dim`, `unsqueeze`                                                                                                       |
+| `avg_pool1d`                                                                   | `avg_pool2d`, `squeeze.dim`, `unsqueeze`                                                                                                                    |
+| `adaptive_avg_pool1d`                                                          | `_adaptive_avg_pool2d`, `squeeze.dim`, `unsqueeze`                                                                                                          |
+| `upsample_nearest1d.vec`                                                       | `_to_copy`, `add.Tensor`, `arange`, `index.Tensor`, `mul.Tensor`                                                                                            |
+| `_upsample_nearest_exact2d.vec`                                                | `_to_copy`, `add.Tensor`, `arange`, `index.Tensor`, `mul.Tensor`, `unsqueeze`                                                                               |
+| `upsample_nearest1d`, `_upsample_nearest_exact1d`                              | as `upsample_nearest1d.vec`                                                                                                                                 |
+| `upsample_nearest3d`, `_upsample_nearest_exact2d`, `_upsample_nearest_exact3d` | as `_upsample_nearest_exact2d.vec`                                                                                                                          |
+| `upsample_linear1d.vec`                                                        | `_to_copy`, `add.Tensor`, `arange`, `clamp`, `index.Tensor`, `mul.Tensor`, `sub.Tensor`, `view`                                                             |
+| `upsample_bicubic2d.vec`                                                       | `_to_copy`, `add.Tensor`, `arange`, `cat`, `clamp`, `floor`, `index.Tensor`, `mul.Tensor`, `slice.Tensor`, `squeeze.dim`, `sub.Tensor`, `unsqueeze`, `view` |
+| `upsample_trilinear3d.vec`                                                     | `_to_copy`, `add.Tensor`, `arange`, `clamp`, `index.Tensor`, `mul.Tensor`, `sub.Tensor`, `view`                                                             |
+| `pad`, mode `reflect`                                                          | `reflection_pad1d`                                                                                                                                          |
+| `pad`, mode `circular`                                                         | `copy`, `new_empty`, `slice.Tensor`, `slice_scatter`                                                                                                        |
+| `im2col`                                                                       | `add.Tensor`, `arange.start_step`, `constant_pad_nd`, `index.Tensor`, `permute`, `unsqueeze`, `view`                                                        |
+| `col2im`                                                                       | `add.Tensor`, `arange.start_step`, `constant_pad_nd`, `index_put`, `new_zeros`, `permute`, `unsqueeze`, `view`                                              |
 
 ## Linear algebra
 
