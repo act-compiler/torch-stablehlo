@@ -33,6 +33,7 @@ CASES = [
         ),
         F32,
     ),
+    Case('fused_dropout', lambda x: torch.ops.aten._fused_dropout(x, 0.3), inputs(S), F32),
     # Backward ops
     Case(
         'weight_norm_interface_backward',

@@ -14,6 +14,7 @@ from tests.ops.nn.test_attention_variants import (
     SQ,
     efficient,
     flash,
+    tensors,
     varlen,
 )
 
@@ -33,6 +34,19 @@ CASES = [
         Case(
             'flash_debug_mask',
             lambda q, k, v: flash(q, k, v, debug=True),
+            inputs(SQ, SKV, SKV),
+            F32,
+        ),
+        'return_debug_mask: ',
+    ),
+    (
+        Case(
+            'flash_debug_mask_dropout',
+            lambda q, k, v: tensors(
+                *torch.ops.aten._flash_attention_forward(
+                    q, k, v, None, None, 12, 20, 0.5, False, True
+                )
+            ),
             inputs(SQ, SKV, SKV),
             F32,
         ),
