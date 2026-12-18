@@ -57,3 +57,9 @@ This page lists what the exported module leaves out, and where its results diffe
 | flash attention with a negative `scale`                                                                  | NaN from `_scaled_dot_product_flash_attention` in rows that depend on padded keys and on the key tile size, which varies by GPU | the SDPA math with that scale    | the SDPA math: the kernel's rows depend on the GPU  |
 | `_efficient_attention_forward` with varlen offsets, the logsumexp rows past each length rounded up to 32 | unwritten by the CUDA kernel                                                                                                    | `+inf`                           | the CUDA kernel's value for the written padded rows |
 | `_efficient_attention_forward` with `custom_mask_type` 2 and more queries than keys                      | the CUDA kernel's masking depends on its query block size `kQueriesPerBlock`                                                    | bottom-right, `j <= i + Sk - Sq` | the documented bottom-right mask                    |
+
+### Matrix multiplication
+
+| case                                               | PyTorch kernels                                                                                                                     | exported module                     | followed                                           |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------- |
+| `_scaled_mm` with an fp8 result and `scale_result` | the CPU kernel divides the result by `scale_result`, the CUDA kernel multiplies it by `scale_result`, and the XPU kernel ignores it | the result times `1 / scale_result` | CPU: the definition, `_scaled_mm_out_cpu_emulated` |
