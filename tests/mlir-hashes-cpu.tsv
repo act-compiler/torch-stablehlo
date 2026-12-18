@@ -7441,6 +7441,7 @@ tests/ops/linalg/test_det.py::test_batch_gradient[det]	b8b4ea1b08c0e67393263e8da
 tests/ops/linalg/test_det.py::test_batch_gradient[logabsdet]	b1ab6e123d65a56a7645e528ace0be26606862d4a8a06e81ed735ca6fbf82b4e	aten._linalg_slogdet.default,aten.arange.start_step,aten.eq.Tensor,aten.expand.default,aten.full_like.default,aten.linalg_lu_solve.default,aten.permute.default,aten.scalar_tensor.default,aten.sum.dim_IntList,aten.sym_size.int,aten.unsqueeze.default,aten.view.default,aten.where.self,getitem
 tests/ops/linalg/test_det.py::test_matrix_size_raises[linalg_inv_ex]	-	aten.linalg_inv_ex.default
 tests/ops/linalg/test_eig.py::test_eig[eigvals_op-float32]	60c03d032a388e3cce8ce67fa375bbe7b92fc64708a1b23cdaf237cd5d41b375	aten._linalg_eigvals.default
+tests/ops/linalg/test_eig.py::test_eig[eigvals_op_complex-complex128]	93e4b01bae675e0df43668714939b5085687d5681085bbfaef40f789aa44cc3e	aten._linalg_eigvals.default
 tests/ops/linalg/test_grouped_mm.py::test_grouped_mm[grouped_mm_batched-bfloat16]	ab7adfd851902d1653d549fcc06f169d5f25ad8be45bf0b4164942b9cbe4a6ab	aten._grouped_mm.default
 tests/ops/linalg/test_grouped_mm.py::test_grouped_mm[scaled_grouped_mm_columns-float8_e4m3fn]	7be63f0b031e720285ee360c3a4dabde4e357d0b5a7243e773e7bc9e7a322b86	aten._scaled_grouped_mm.default,aten.transpose.int
 tests/ops/linalg/test_grouped_mm.py::test_grouped_mm[scaled_grouped_mm_inner-float8_e4m3fn]	2f5ff9d69245149e2bd964f4fe47cae84493ccfa4308b86488fe4c9a37fe6edb	aten._scaled_grouped_mm.default,aten.transpose.int
