@@ -117,9 +117,7 @@ UNSUPPORTED = (
                 'special.log_ndtr',
                 'special.ndtri',
                 'to_sparse',
-                'torch.ops.aten._efficient_attention_forward',
                 'torch.ops.aten._flash_attention_forward',
-                'torch.ops.aten._scaled_dot_product_flash_attention_for_cpu',
                 'triangular_solve',
             ),
             'an op with no lowering',
@@ -193,6 +191,9 @@ UNSUPPORTED = (
                 'PyTorch: the complex gradient checks a data-dependent allclose()',
                 C64,
             ),
+        ],
+        'torch.ops.aten._efficient_attention_forward': [
+            (TypeError, 'PyTorch: the meta kernel of its backward op rejects its arguments')
         ],
     }
 )
