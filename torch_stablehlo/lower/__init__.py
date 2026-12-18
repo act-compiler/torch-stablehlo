@@ -1,0 +1,18 @@
+"""The lowering table, which maps each op to its lowering function.
+
+A lowering function is `(builder, node, *args, **kwargs) -> value`.
+"""
+
+LOWER = {}
+
+
+def lowers(*targets):
+    def register(fn):
+        for t in targets:
+            LOWER[t] = fn
+        return fn
+
+    return register
+
+
+from . import tensor  # noqa: F401
