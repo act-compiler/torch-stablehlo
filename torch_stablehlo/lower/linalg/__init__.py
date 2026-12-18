@@ -1,3 +1,11 @@
-"""Linear algebra lowerings: contractions."""
+"""Linear algebra lowerings: contractions, the Cholesky factorization, and triangular solves."""
 
-from . import integer, matmul, scaled, scaled_grouped  # noqa: F401
+from . import (  # noqa: F401
+    cholesky,
+    integer,
+    jacobi,
+    matmul,
+    matrix,
+    scaled,
+    scaled_grouped,
+)
