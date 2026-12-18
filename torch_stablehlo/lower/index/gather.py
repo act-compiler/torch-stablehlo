@@ -2,7 +2,7 @@
 
 import torch
 
-from ...builder import dtype_of, shape_of, shlo, static, tensor_type
+from ...builder import constant, dtype_of, shape_of, shlo, static, tensor_type
 from ...dtypes import I64
 from .. import lowers
 from ..values import iota
@@ -31,6 +31,25 @@ def take(
         span = B.extent(slice_sizes)
         return shlo.DynamicGatherOp(B.v(x), start_indices, span, dims, results=[t]).result
     return shlo.GatherOp(B.v(x), start_indices, dims, slice_sizes, results=[t]).result
+
+
+def pick(x, start_indices, sizes):
+    """Elements of `x` at `start_indices` [*sizes, rank], each index a full coordinate."""
+    if 0 in sizes and 0 in shape_of(x):
+        # No size-1 slice fits an empty dim.
+        return constant(0, dtype_of(x), sizes)
+    rank = len(shape_of(x))
+    every = list(range(rank))
+    dims = shlo.GatherDimensionNumbers.get(
+        offset_dims=[],
+        collapsed_slice_dims=every,
+        operand_batching_dims=[],
+        start_indices_batching_dims=[],
+        start_index_map=every,
+        index_vector_dim=len(sizes),
+    )
+    t = tensor_type(sizes, dtype_of(x))
+    return shlo.GatherOp(x, start_indices, dims, [1] * rank, results=[t]).result
 
 
 def rows_at(B, x, at, dim=0):
