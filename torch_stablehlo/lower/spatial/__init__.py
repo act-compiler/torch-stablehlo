@@ -1,3 +1,3 @@
-"""Spatial lowerings: convolution and pooling."""
+"""Spatial lowerings: convolution, pooling, and resampling."""
 
-from . import conv, pool  # noqa: F401
+from . import conv, pool, resample  # noqa: F401
