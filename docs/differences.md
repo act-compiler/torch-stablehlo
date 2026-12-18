@@ -20,10 +20,11 @@ This page lists what the exported module leaves out, and where its results diffe
 
 ### StableHLO spec
 
-| case                       | PyTorch                           | exported module                                           |
-| -------------------------- | --------------------------------- | --------------------------------------------------------- |
-| out-of-bounds gather index | raises at run time                | start index clamped into bounds (spec `gather`)           |
-| integer division by zero   | the CPU kernel raises at run time | implementation-defined value (spec `divide`, `remainder`) |
+| case                        | PyTorch                           | exported module                                                                                                                                                                    |
+| --------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| out-of-bounds gather index  | raises at run time                | start index clamped into bounds (spec `gather`)                                                                                                                                    |
+| out-of-bounds scatter index | raises at run time                | update skipped (spec `scatter`); for `select_scatter` with a run-time index and `slice_scatter` with a run-time start, the start clamped into bounds (spec `dynamic_update_slice`) |
+| integer division by zero    | the CPU kernel raises at run time | implementation-defined value (spec `divide`, `remainder`)                                                                                                                          |
 
 ### Values and orders
 

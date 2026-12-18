@@ -171,12 +171,21 @@ Module: `torch_stablehlo.lower.reduce`, with the submodule `reduction`.
 
 Module: `torch_stablehlo.lower.index`.
 
-### Gathers
+### Gathers and scatters
 
-| op             | definition                 | StableHLO                                                                                                                                          |
-| -------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index_select` | `torch._refs.index_select` | `stablehlo.gather` of full slices along `dim`                                                                                                      |
-| `gather`       | ATen kernel                | `gather` of single elements at iota coordinates, with `index` at `dim`; a 0-dim `x` broadcast over the index; an empty constant along an empty dim |
+| op                                       | definition                                   | StableHLO                                                                                                                                                       |
+| ---------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index_select`                           | `torch._refs.index_select`                   | `stablehlo.gather` of full slices along `dim`                                                                                                                   |
+| `gather`                                 | ATen kernel                                  | `gather` of single elements at iota coordinates, with `index` at `dim`; a 0-dim `x` broadcast over the index; an empty constant along an empty dim              |
+| `scatter.src`, `scatter.value`           | ATen kernel                                  | `scatter` replacing elements                                                                                                                                    |
+| `scatter_add`                            | ATen kernel                                  | `scatter` adding in f32, every duplicate's sum rounded once                                                                                                     |
+| `scatter_reduce.two`                     | ATen kernel                                  | `scatter` by `add`, `multiply`, `maximum`, or `minimum`, with sums and products in f32; unless `include_self`, `x`'s own element is first reset to the identity |
+| `scatter_reduce` mean                    | ATen kernel                                  | the sum divided by the count of reduced elements, at least 1, floored for integers                                                                              |
+| `scatter.reduce`, `scatter.value_reduce` | ATen kernel                                  | as `scatter_reduce.two` with `sum` or `prod`, `src` first converted to `x`'s dtype                                                                              |
+| `index_reduce`                           | ATen kernel                                  | as `scatter_reduce.two`, with slice `j` of `src` along `dim` reduced at `index[j]`                                                                              |
+| `put`                                    | ATen kernel                                  | `scatter` into a flat `x`, replacing or adding in f32, with a negative index wrapped by the element count                                                       |
+| `slice_scatter`                          | `torch._decomp.decompositions.slice_scatter` | `dynamic_update_slice` for step 1, else a `scatter` at rows `start + i * step`; a data-dependent start, or one wrapped by a dynamic dimension, as an i64 scalar |
+| `select_scatter`                         | `torch._refs.select_scatter`                 | `dynamic_update_slice` of `src` at `index` along `dim`; a data-dependent index, or one wrapped by a dynamic dimension, as an i64 scalar                         |
 
 ### Triangle indices
 
