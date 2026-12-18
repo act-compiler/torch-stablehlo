@@ -4,6 +4,7 @@ from ...builder import dtype_of, shape_of, shlo, static
 from ...compare import compare_values
 from ...dtypes import I64
 from ..values import add, conj, iota, loop, select, sub, transposed
+from .matmul import dot
 
 
 def cmp(a, b, direction):
@@ -47,6 +48,12 @@ def put(B, x, v, j, dim):
     return shlo.DynamicUpdateSliceOp(x, B.reshape(v, one), starts).result
 
 
+def entry(B, x, j):
+    """Diagonal entry `x[..., j, j]` of each matrix."""
+    r = len(shape_of(x))
+    return take(B, take(B, x, j, r - 1), j, r - 2)
+
+
 def lift(B, v, xs, dim):
     """Broadcast `v`, of shape `xs` without `dim`, to `xs` along `dim`."""
     return B.back(v, xs, [dim])
@@ -67,6 +74,12 @@ def mT(x):
 def mH(x):
     """Conjugate transpose of each matrix: `x.mH`."""
     return conj(mT(x))
+
+
+def matmul(x, y):
+    xs, ys = shape_of(x), shape_of(y)
+    r = len(xs)
+    return dot(x, y, [*xs[:-1], ys[-1]], dtype_of(x), [r - 1], [r - 2], range(r - 2))
 
 
 def band(B, x, k, lower):
@@ -124,6 +137,17 @@ def trsm(B, a, b, left, lower, unit, transpose):
         a = unit_diagonal(B, a)
     t = shlo.TransposeAttr.get('TRANSPOSE' if transpose else 'NO_TRANSPOSE')
     return shlo.TriangularSolveOp(a, b, left, lower, False, t).result
+
+
+def swap(B, x, j, p, dim):
+    """Swap index `j` with per-matrix index `p` along `dim`."""
+    xs = shape_of(x)
+    idx = iota(B, xs, dim)
+    at_p = cmp(idx, B.broadcast(p, xs, list(range(len(shape_of(p))))), 'EQ')
+    at_j = cmp(idx, B.broadcast(j, xs, []), 'EQ')
+    row_p = lift(B, total(B, select(at_p, x, B.const(0, dtype_of(x), xs)), [dim]), xs, dim)
+    row_j = lift(B, take(B, x, j, dim), xs, dim)
+    return select(at_j, row_p, select(at_p, row_j, x))
 
 
 def diagonal(B, x):
