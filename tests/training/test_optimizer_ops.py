@@ -1,5 +1,5 @@
-"""Functional optimizer ops: fused steps as they appear in a functionalized program, and the
-gradient scaler's ops."""
+"""Functional optimizer ops: functional optimizers traced by Dynamo, fused steps as they appear in
+a functionalized program, and the gradient scaler's ops."""
 
 import torch
 from torch.optim.adagrad import adagrad
@@ -32,6 +32,22 @@ def lists(name, p, g, m, v, t):
     return some.get(name, ([p], [g], [m], [v], [], [t]))
 
 
+def strict(name, kind):
+    """A case of `name`'s functional optimizer, traced by Dynamo."""
+    step, options = FUNCTIONAL[name]
+    options = {**options, 'foreach': kind == 'foreach'}
+    # Dynamo traces a foreach Adam, or an Adam whose steps are on CUDA, only when it is capturable.
+    if name in ('adam', 'adamw'):
+        options['capturable'] = True
+    return Case(
+        f'{name}_{kind}',
+        lambda *ts: step(*lists(name, *ts), **options),
+        tensors,
+        F32,
+        strict=True,
+    )
+
+
 def fused(name, overload, lr):
     """A case of `name`'s functional fused op, as it appears in a functionalized program."""
     op = getattr(getattr(torch.ops.aten, f'_fused_{name}'), overload)
@@ -41,6 +57,8 @@ def fused(name, overload, lr):
     return Case(f'{name}_{overload}', lambda *ts: op(*lists(name, *ts), **options), tensors, F32)
 
 
+# No fused case: Dynamo rejects one once the process has used `torch.compile`.
+test_strict = cases([strict('adam', 'foreach')])
 test_fused_op = cases(
     [
         fused(name, overload, lr)
@@ -67,3 +85,5 @@ test_amp_op = cases(
         ),
     ]
 )
+# Tensors zeroed in place, as `zero_grad(set_to_none=False)` zeroes gradients
+test_zero_grad = cases([Case('foreach_zero', lambda *ts: torch._foreach_zero_(ts), tensors, F32)])
