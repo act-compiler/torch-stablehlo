@@ -20,9 +20,10 @@ This page lists what the exported module leaves out, and where its results diffe
 
 ### StableHLO spec
 
-| case                     | PyTorch                           | exported module                                           |
-| ------------------------ | --------------------------------- | --------------------------------------------------------- |
-| integer division by zero | the CPU kernel raises at run time | implementation-defined value (spec `divide`, `remainder`) |
+| case                       | PyTorch                           | exported module                                           |
+| -------------------------- | --------------------------------- | --------------------------------------------------------- |
+| out-of-bounds gather index | raises at run time                | start index clamped into bounds (spec `gather`)           |
+| integer division by zero   | the CPU kernel raises at run time | implementation-defined value (spec `divide`, `remainder`) |
 
 ### Values and orders
 
