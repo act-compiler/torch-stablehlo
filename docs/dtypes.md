@@ -1,6 +1,6 @@
 # Dtypes
 
-This page describes the dtypes in which the exported ops compute, and how torch-stablehlo stores the dtypes that StableHLO lacks.
+This page describes the dtypes in which the exported ops compute, and how `torch-stablehlo` stores the dtypes that StableHLO lacks.
 
 ## Computation dtypes
 

@@ -1,11 +1,11 @@
 # torch-stablehlo: PyTorch to StableHLO Exporter
 
-torch-stablehlo is a Python package that exports a `torch.export.ExportedProgram` as [StableHLO](https://github.com/openxla/stablehlo) MLIR text.
+`torch-stablehlo` is a Python package that exports a `torch.export.ExportedProgram` as [StableHLO](https://github.com/openxla/stablehlo) MLIR text.
 It is meant for projects that want StableHLO from PyTorch, now that [PyTorch/XLA](https://github.com/pytorch/xla) is deprecated and has had no release since PyTorch 2.9.
 
 ## Installation
 
-torch-stablehlo needs Python 3.14 or later, PyTorch 2.14, and JAX 0.11.2.
+`torch-stablehlo` needs Python 3.14 or later, PyTorch 2.14, and JAX 0.11.2.
 
 ```bash
 pip install torch==2.14.0 --index-url https://download.pytorch.org/whl/cpu
@@ -115,11 +115,11 @@ git diff tests/mlir-hashes-cpu.tsv
 
 ## Documentation
 
-- `docs/lowerings.md`: each ATen op that torch-stablehlo lowers, the PyTorch definition it follows, and the StableHLO it emits
+- `docs/lowerings.md`: each ATen op that `torch-stablehlo` lowers, the PyTorch definition it follows, and the StableHLO it emits
 - `docs/decompositions.md`: the ops that PyTorch's decompositions break down before lowering, and what they become
 - `docs/dtypes.md`: the dtypes in which each op computes, fp4, and the storage dtypes
 - `docs/differences.md`: what is never emitted, and where the exported module differs from PyTorch's kernels
-- `docs/limitations.md`: what torch-stablehlo does not support, and what it does not implement yet
+- `docs/limitations.md`: what `torch-stablehlo` does not support, and what it does not implement yet
 
 ## Version Compatibility
 
