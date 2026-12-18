@@ -80,7 +80,6 @@ JITERATOR = {
 }
 # The exporter raises NotImplementedError naming what it lacks.
 EXPORTER = {
-    '_upsample_bilinear2d_aa': (NI, 'an op with no lowering'),
     'auto_functionalize.simple': (NI, 'a mutating custom op with no lowering and no decomposition'),
     'cholesky_inverse': (NI, 'an op with no lowering'),
     'cholesky_solve': (NI, 'an op with no lowering'),
