@@ -149,6 +149,8 @@ class Builder(Sizes):
         self.node = None
         # Each size symbol's i64 scalar, or where to read it
         self.syms = {}
+        # `decomp.table()`, once a `lower_fun` lowering needs it
+        self.table = None
 
     # Values, sizes, and dtypes of FX arguments
     def v(self, a):
