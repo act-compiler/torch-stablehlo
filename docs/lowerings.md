@@ -129,6 +129,19 @@ Module: `torch_stablehlo.lower.elementwise`.
 | `elu`         | `torch._refs.nn.functional.elu`         | in f32: `x * scale` where `x > 0`, else `(alpha * scale) * expm1(x * input_scale)`                                                                 |
 | `glu_jvp`     | ATen kernel                             | in f32: `da * s + glu * (db - s * db)` with `s = 1 / (1 + exp(-b))`, where `b` is the second half of `x`, and `da` and `db` are the halves of `dx` |
 
+### Complex numbers
+
+| op                                  | definition                         | StableHLO                                                                                            |
+| ----------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `complex`                           | `torch._refs._conversions.complex` | `complex(re, im)`                                                                                    |
+| `_conj`, `_conj_physical`           | ATen composite                     | `complex(real(x), -imag(x))`; the identity on a real `x`; a Python scalar operand becomes a constant |
+| `polar`                             | `torch._refs._conversions.polar`   | `complex(r * cos(t), r * sin(t))`                                                                    |
+| `view_as_real`, `view_as_real_copy` | ATen kernel                        | `real(x)` and `imag(x)` concatenated along a new last dim                                            |
+| `view_as_complex`                   | `torch._refs.view_as_complex`      | `complex(x[..., 0], x[..., 1])`                                                                      |
+| `angle`                             | ATen kernel                        | `atan2(imag(x), real(x))`; for a real `x`, pi below 0 and 0 elsewhere, with NaN kept                 |
+| `hypot`                             | `torch._refs.hypot`                | in f32: `m * sqrt(1 + (n / m)^2)`, with `m` and `n` the larger and smaller of `abs(a)` and `abs(b)`  |
+| `hypot` edge cases                  | `torch._refs.hypot`                | 0 for `m = 0`, and inf where either operand is infinite, even if the other is NaN                    |
+
 ## Reductions
 
 Module: `torch_stablehlo.lower.reduce`, with the submodule `reduction`.
