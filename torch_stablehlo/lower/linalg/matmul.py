@@ -1,15 +1,17 @@
-"""Contraction lowerings for matrix multiplications.
+"""Contraction lowerings for matrix multiplications, including grouped ones.
 
 `addmm` and its variants, `addr`, and `_trilinear` are lowered here too.
 bf16 and f16 products accumulate in f32.
 """
 
 import torch
+from jax.extend.mlir.dialects import chlo
 
-from ...builder import element_type, ir, opmath, shlo, tensor_type
+from ...builder import dtype_of, element_type, ir, opmath, shlo, tensor_type
 from ...dtypes import F32_ACCUMULATED
+from ...sizes import shape_of
 from .. import lowers
-from ..values import mul
+from ..values import mul, transposed
 
 
 def dot(a, b, sizes, dtype, lhs_contract, rhs_contract, batch=()):
@@ -117,3 +119,51 @@ def trilinear(B, node, i1, i2, i3, expand1, expand2, expand3, sumdim, unroll_dim
         return B.reshape(out, sizes)
 
     return B.opmath([i1, i2, i3], body)
+
+
+def ragged(B, lhs, rhs, counts, sizes, kind, on_k):
+    """`chlo.ragged_dot` with group sizes `counts`, ragged along `lhs` dim 1 if `on_k`, else 0."""
+    nums = chlo.RaggedDotDimensionNumbers.get(
+        lhs_batching_dimensions=[],
+        rhs_batching_dimensions=[],
+        lhs_contracting_dimensions=[1],
+        rhs_contracting_dimensions=[0 if on_k else 1],
+        lhs_ragged_dimensions=[1 if on_k else 0],
+        rhs_group_dimensions=[] if on_k else [0],
+    )
+    precision = chlo.PrecisionAttr.get('HIGHEST' if kind == torch.float32 else 'DEFAULT')
+    out = chlo.RaggedDotOp(
+        tensor_type(sizes, opmath(kind)),
+        lhs,
+        rhs,
+        counts,
+        nums,
+        precision_config=ir.ArrayAttr.get([precision] * 2),
+    )
+    return out.result
+
+
+def grouped(B, va, vb, offs, sizes, dtype):
+    """Grouped `va @ vb` with group ends `offs`, into `dtype`, following `_grouped_mm_fallback`."""
+    if offs is None:
+        # 3-D by 3-D: a batched matrix multiplication
+        return dot(va, vb, sizes, dtype, [2], [1], [0])
+    (e,), it = B.shape(offs), B.dtype(offs)
+    # Group sizes from the cumulative group ends
+    starts = shlo.ConcatenateOp([B.const(0, it, [1]), B.slice_dim(B.v(offs), 0, 0, e - 1)], 0)
+    counts = shlo.SubtractOp(B.v(offs), starts.result).result
+    kind = dtype_of(va)
+    if len(shape_of(va)) == 3:
+        # 3-D by 2-D: ragged along `b`'s columns, so transpose and swap the operands.
+        lhs, rhs = transposed(vb, [1, 0]), transposed(va, [0, 2, 1])
+        out = transposed(ragged(B, lhs, rhs, counts, sizes[::-1], kind, False), [1, 0])
+    else:
+        out = ragged(B, va, vb, counts, sizes, kind, len(shape_of(vb)) == 2)
+    return B.convert(out, dtype)
+
+
+@lowers(torch.ops.aten._grouped_mm.default)
+def grouped_mm(B, node, a, b, offs=None, bias=None, out_dtype=None):
+    # The meta kernel of `_grouped_mm` rejects a bias.
+    sizes, dtype = B.out(node)
+    return grouped(B, B.v(a), B.v(b), offs, sizes, dtype)
