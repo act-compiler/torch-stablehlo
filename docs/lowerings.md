@@ -23,6 +23,97 @@ This page lists the ops that `torch_stablehlo.lower.LOWER` lowers, the PyTorch d
 - **Default**: an op whose row has no precision note is computed in the result dtype.
 - **rounded once**: intermediate values stay in the computation dtype, and only the final result is converted to the result dtype.
 
+## Elementwise
+
+Module: `torch_stablehlo.lower.elementwise`.
+
+### Arithmetic
+
+| op                                              | definition                       | StableHLO                                                                                                               |
+| ----------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `add.Tensor`, `add.Scalar`                      | `torch._refs.add`                | `stablehlo.add`; with `alpha`, `x + alpha * y` in f32                                                                   |
+| `sub.Tensor`, `sub.Scalar`                      | `torch._refs.sub`                | `subtract`; with `alpha`, `x - alpha * y` in f32                                                                        |
+| `mul.Tensor`, `mul.Scalar`                      | `torch._refs.mul`                | `multiply`                                                                                                              |
+| `div.Tensor`, `div.Scalar`                      | `torch._refs.div`                | `divide`                                                                                                                |
+| `maximum`, `minimum`                            | `torch._refs.maximum`, `minimum` | `maximum`, `minimum`                                                                                                    |
+| `fmax`, `fmin`                                  | `torch._refs.fmax`, `fmin`       | `maximum` or `minimum`, taking the other operand where one is NaN                                                       |
+| `fmod.Tensor`, `fmod.Scalar`                    | `torch._refs.fmod`               | `remainder`                                                                                                             |
+| `pow.Tensor_Tensor`, `pow.Scalar`               | `torch._refs.pow`                | `power` in f32                                                                                                          |
+| `pow.Tensor_Scalar`                             | `torch._refs.pow`                | in f32: `x` for an exponent of 1, `x * x` for 2, `sqrt(x)` for 0.5, `rsqrt(x)` for -0.5, else `power`                   |
+| `atan2`                                         | `torch._refs.atan2`              | `atan2` in f32                                                                                                          |
+| `nextafter`                                     | `torch._refs.nextafter`          | `chlo.next_after`                                                                                                       |
+| `special_zeta`, `.self_scalar`, `.other_scalar` | `torch._refs.special.zeta`       | `chlo.zeta` in f32                                                                                                      |
+| `_add_relu.Tensor`, `_add_relu.Scalar`          | ATen kernel                      | in the result dtype: `clamp(0, a + alpha * b, m)`, where `m` is the dtype's largest value; i8 to i64, f32, and f64 only |
+| `_masked_scale`                                 | ATen kernel                      | in f32: `mask * x * scale`, rounded once                                                                                |
+
+### Bits, clamps, and selection
+
+| op                                                                                  | definition                                             | StableHLO                                                                  |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `bitwise_and`, `bitwise_or`, `bitwise_xor` (`.Tensor`, `.Scalar`, `.Scalar_Tensor`) | `torch._refs.bitwise_and`, `bitwise_or`, `bitwise_xor` | `stablehlo.and`, `or`, `xor`                                               |
+| `bitwise_left_shift` (`.Tensor`, `.Tensor_Scalar`, `.Scalar_Tensor`)                | `torch._refs.bitwise_left_shift`                       | `shift_left`                                                               |
+| `__lshift__.Scalar`, `__lshift__.Tensor`                                            | ATen kernel                                            | `shift_left`                                                               |
+| `bitwise_right_shift` (`.Tensor`, `.Tensor_Scalar`, `.Scalar_Tensor`)               | `torch._refs.bitwise_right_shift`                      | `shift_right_logical` for unsigned and bool, else `shift_right_arithmetic` |
+| `__rshift__.Scalar`, `__rshift__.Tensor`                                            | ATen kernel                                            | as `bitwise_right_shift`                                                   |
+| `clamp`, `clamp.Tensor`                                                             | `torch._refs.clamp`                                    | `clamp(lo, x, hi)`; `maximum` or `minimum` when only one bound is given    |
+| `hardtanh`                                                                          | `torch._refs.nn.functional.hardtanh`                   | `clamp(min_val, x, max_val)`                                               |
+| `where.self`                                                                        | `torch._refs.where`                                    | `select`                                                                   |
+
+### Rounding
+
+| op              | definition                  | StableHLO                                      |
+| --------------- | --------------------------- | ---------------------------------------------- |
+| `round`         | `torch._refs.round`         | `round_nearest_even`; the identity on integers |
+| `floor`, `ceil` | `torch._refs.floor`, `ceil` | `floor`, `ceil`; the identity on integers      |
+
+### Unary math
+
+| op                               | definition                                   | StableHLO                                                   |
+| -------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| `neg`, `bitwise_not`             | `torch._refs.neg`, `bitwise_not`             | `negate`, `not`                                             |
+| `abs`                            | `torch._refs.abs`                            | `abs`; the identity on bool and unsigned integers           |
+| `sign`                           | `torch._refs.sign`                           | `(0 < x) - (x < 0)`, which is 0 for NaN and -0              |
+| `relu`                           | `torch._refs.nn.functional.relu`             | `maximum(x, 0)`                                             |
+| `cos`, `sin`, `tan`              | `torch._refs.cos`, `sin`, `tan`              | `cosine`, `sine`, `tan` in f32                              |
+| `sqrt`, `rsqrt`                  | `torch._refs.sqrt`, `rsqrt`                  | `sqrt`, `rsqrt` in f32                                      |
+| `reciprocal`                     | `torch._refs.reciprocal`                     | `1 / x` in f32                                              |
+| `exp`, `expm1`                   | `torch._refs.exp`, `expm1`                   | `exponential`, `exponential_minus_one` in f32               |
+| `exp2`                           | `torch._refs.exp2`                           | `power(2, x)` in f32                                        |
+| `log`, `log1p`                   | `torch._refs.log`, `log1p`                   | `log`, `log_plus_one` in f32                                |
+| `log2`, `log10`                  | `torch._refs.log2`, `log10`                  | `log(x) / log(b)` in f32                                    |
+| `tanh`                           | `torch._refs.tanh`                           | `tanh` in f32                                               |
+| `atan`                           | `torch._refs.atan`                           | `chlo.atan` in f32                                          |
+| `acos`, `asin`, `atanh`          | `torch._refs.acos`, `asin`, `atanh`          | `chlo.acos`, `chlo.asin`, `chlo.atanh` in f32               |
+| `acosh`, `asinh`, `cosh`, `sinh` | `torch._refs.acosh`, `asinh`, `cosh`, `sinh` | `chlo.acosh`, `chlo.asinh`, `chlo.cosh`, `chlo.sinh` in f32 |
+
+### Error and gamma functions
+
+| op                      | definition                          | StableHLO                                                                      |
+| ----------------------- | ----------------------------------- | ------------------------------------------------------------------------------ |
+| `erf`, `erfc`, `erfinv` | `torch._refs.erf`, `erfc`, `erfinv` | `chlo.erf`, `chlo.erfc`, `chlo.erf_inv` in f32                                 |
+| `lgamma`                | `torch._refs.lgamma`                | `chlo.lgamma` in f32                                                           |
+| `digamma`               | `torch._refs.digamma`               | in f32: `chlo.digamma`, with `-1 / x` at `x = +-0` as in ATen's `calc_digamma` |
+| `polygamma`             | ATen kernel                         | in f32: `chlo.polygamma(n, x)`, or `digamma` for `n = 0`                       |
+| `special_i1e`           | `torch._refs.special.i1e`           | `chlo.bessel_i1e` in f32                                                       |
+
+### Comparisons
+
+| op                                                        | definition                                             | StableHLO                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------ |
+| `eq`, `ne`, `lt`, `le`, `gt`, `ge` (`.Tensor`, `.Scalar`) | `torch._refs.eq`, `ne`, `lt`, `le`, `gt`, `ge`         | `compare` in the opmath type of the promoted dtype                 |
+| `logical_and`, `logical_or`, `logical_xor`                | `torch._refs.logical_and`, `logical_or`, `logical_xor` | `and`, `or`, `xor` of `x != 0`                                     |
+| `logical_not`                                             | `torch._refs.logical_not`                              | `not(x != 0)`                                                      |
+| `isnan`                                                   | `torch._refs.isnan`                                    | `x != x`                                                           |
+| `isinf`                                                   | `torch._refs.isinf`                                    | `chlo.is_inf` of either part of a complex value; false on integers |
+
+- `compare` uses the comparison type of the dtype: `FLOAT` for floating-point and complex dtypes, `UNSIGNED` for bool and unsigned integers, and `SIGNED` for signed integers.
+
+### Activations
+
+| op        | definition            | StableHLO                                           |
+| --------- | --------------------- | --------------------------------------------------- |
+| `sigmoid` | `torch._refs.sigmoid` | in f32: `logistic(x)`, which is `1 / (1 + exp(-x))` |
+
 ## Shapes
 
 Module: `torch_stablehlo.lower.tensor`, with the submodules `shape` and `scalar`.

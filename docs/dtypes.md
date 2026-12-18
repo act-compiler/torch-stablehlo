@@ -8,6 +8,9 @@ This page describes the dtypes in which the exported ops compute, and how torch-
 - **In f32**: where a row says "in f32", bf16 and f16 operands are converted to f32 once, the formula runs in f32, and each result is converted back once.
   - An f32 or f64 operand is not converted, so the formula runs in its own dtype.
   - f32 is PyTorch's opmath type for bf16 and f16, and the computation dtype that `torch._refs` uses for them.
+- **Python scalars**: a binary op with a Python scalar operand, or with an `alpha` other than 1, is computed in f32 as above.
+- **Mixed dtypes**: a binary op or comparison of tensors of two dtypes is computed in the opmath type of the promoted dtype, as in `torch._refs`.
+- **Exact ops**: an op that is exact or correctly rounded in any dtype, such as `negate`, `floor`, or `maximum`, stays in the result dtype.
 
 ## fp4
 
@@ -21,7 +24,7 @@ This page describes the dtypes in which the exported ops compute, and how torch-
 
 | dtype                                                                  | definition                                                       | StableHLO                                                              |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `complex32`, `bcomplex32`                                              | assumption: complex64 stores each value                          | `complex<f32>`                                                         |
+| `complex32`, `bcomplex32`                                              | assumption: complex64 stores each value                          | `complex<f32>`; `abs` is returned in f16 or bf16                       |
 | `int2`, `int4`, `uint2`, `uint4`                                       | assumption: one value per byte, as PyTorch stores them, in range | `i2`, `i4`, `ui2`, `ui4`                                               |
 | `int1`, `int3`, `int5` to `int7`, `uint1`, `uint3`, `uint5` to `uint7` | assumption: one value per byte, as PyTorch stores them, in range | widened to `i8` or `ui8`                                               |
 | `bits1x8`, `bits2x4`, `bits4x2`, `bits8`, `bits16`                     | assumption: raw bits without numeric values                      | `ui8`, or `ui16` for `bits16`, which only the data movement ops accept |

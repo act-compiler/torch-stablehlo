@@ -15,4 +15,4 @@ def lowers(*targets):
     return register
 
 
-from . import tensor  # noqa: F401
+from . import elementwise, tensor  # noqa: F401
