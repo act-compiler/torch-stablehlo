@@ -23,7 +23,11 @@ def lowers_random(*targets):
 
 
 def seeded(node):
-    """Whether FX `node` uses the RNG state: a random op."""
+    """Whether FX `node` uses the RNG state: a random op, or attention with nonzero dropout."""
+    from ..nn import attention
+
+    if node.target in (torch.ops.aten.scaled_dot_product_attention.default, *attention.FUSED):
+        return attention.schema_args(node)['dropout_p'] != 0
     return node.target in RANDOM
 
 

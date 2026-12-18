@@ -16,7 +16,7 @@ WINDOW = (
     'with custom_mask_type 0, aligned top-left: each query i keeps the keys j > i - window_size, '
     'with no upper bound'
 )
-DEBUG = 'the probabilities after masking, with keys padded with 0'
+DEBUG = 'the probabilities after masking, with dropped entries negated and keys padded with 0'
 
 
 def assumed(B, node, args, swap):
@@ -52,8 +52,11 @@ def assumed(B, node, args, swap):
     return debug
 
 
-def debug_mask(B, p, ss, sizes):
-    """The debug mask of shape `sizes`: the probabilities `p` with keys 0-padded."""
+def debug_mask(B, probs, ss, sizes):
+    """The debug mask of shape `sizes`: `probs` with dropped entries negated and keys 0-padded."""
+    p, drawn = probs
+    if drawn is not None:
+        p = shlo.SelectOp(drawn, p, shlo.NegOp(p).result).result
     if sizes[3] == ss[3]:
         return p
     pad = [0, 0, 0, sizes[3] - ss[3]]
