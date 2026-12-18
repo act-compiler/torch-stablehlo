@@ -1,6 +1,6 @@
 # Limitations
 
-This page lists what torch-stablehlo does not support, and what it does not implement yet.
+This page lists what `torch-stablehlo` does not support, and what it does not implement yet.
 
 ## Unsupported
 
