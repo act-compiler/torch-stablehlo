@@ -1,0 +1,174 @@
+"""The end-to-end check: export a program, run it as a StableHLO consumer does, check the results.
+
+`export_and_run` exports a program with `torch.export` and `torch_stablehlo.export`, applies the
+consumer passes, and runs `@main` on XLA CPU. Each result's dtype and static sizes must match the
+declared output. `run_on_device` first moves the program and its inputs to `DEVICE`.
+"""
+
+from dataclasses import dataclass
+
+import pytest
+import torch
+from torch.export.graph_signature import InputKind, OutputKind
+from torch.utils import _pytree as pytree
+
+from tests.consumer.xla_run import from_np, to_np, xla_run
+from torch_stablehlo import export
+
+# Dtype sets that a case runs in
+F32 = (torch.float32,)
+I64_ONLY = (torch.int64,)
+# The PyTorch device of each program, `cuda` under `--gpu`
+DEVICE = 'cpu'
+
+
+class Fn(torch.nn.Module):
+    """A module calling `fn` on its inputs."""
+
+    def __init__(self, fn):
+        super().__init__()
+        self.fn = fn
+
+    def forward(self, *args):
+        return self.fn(*args)
+
+
+# Dtypes that `@main` stores upcast
+STORAGE_DTYPES = {torch.complex32: torch.complex64, torch.bcomplex32: torch.complex64}
+
+
+def named(ep, args):
+    """The tensor of each argument name of `@main`: `ep`'s weights and constants, and `args`."""
+    tensors = {**ep.state_dict, **ep.constants}
+    names = [s.arg.name for s in ep.graph_signature.input_specs if s.kind == InputKind.USER_INPUT]
+    tensors.update(zip(names, pytree.tree_leaves(tuple(args)), strict=True))
+    return tensors
+
+
+def feed(exported, tensors):
+    """The arguments of `@main`, by `Arg.name` from `tensors`, each Python scalar as a 0-dim array
+    in its `Arg.dtype`."""
+    values = [tensors[a.name] for a in exported.args]
+    return [
+        to_np(v if isinstance(v, torch.Tensor) else torch.tensor(v, dtype=a.dtype))
+        for v, a in zip(values, exported.args)
+    ]
+
+
+def declared(value):
+    """(sizes, dtype) of a declared output: a tensor's, or a 0-dim bool, int64, or float64 for a
+    Python scalar."""
+    if isinstance(value, torch.fx.Node):
+        value = value.meta['val']
+    if isinstance(value, torch.Tensor):
+        return [n if isinstance(n, int) else None for n in value.shape], value.dtype
+    if isinstance(value, (bool, torch.SymBool)):
+        return [], torch.bool
+    return [], torch.int64 if isinstance(value, (int, torch.SymInt)) else torch.float64
+
+
+def check(ep, tensors, exported, outs):
+    """Check each result's dtype and static sizes against what `ep` declares.
+
+    A user output matches its declared value, and a `None` output has no result. A mutation or a
+    gradient matches the tensor it belongs to.
+    """
+    values = ep.graph.output_node().args[0]
+    specs = ep.graph_signature.output_specs
+    users = iter(
+        declared(v)
+        for s, v in zip(specs, values, strict=True)
+        if s.kind in (OutputKind.USER_OUTPUT, OutputKind.LOSS_OUTPUT) and v is not None
+    )
+    for r, o in zip(exported.results, outs, strict=True):
+        if r.kind in ('output', 'loss'):
+            sizes, dtype = next(users)
+        else:
+            sizes, dtype = declared(tensors[r.name])
+        assert o.dtype == STORAGE_DTYPES.get(dtype, dtype), (
+            f'{r.name}: dtype {o.dtype}, declared {dtype}'
+        )
+        assert len(o.shape) == len(sizes), f'{r.name}: rank {o.dim()}, declared {len(sizes)}'
+        for d, (n, s) in enumerate(zip(o.shape, sizes)):
+            assert s is None or n == s, f'{r.name}: size {d} is {n}, declared {s}'
+    assert next(users, None) is None, 'declared outputs without a result'
+
+
+def run_on_device(module, args, shapes=None):
+    """`export_and_run` of `module` and `args`, both moved to `DEVICE`."""
+    module = module.to(DEVICE)
+    args = pytree.tree_map_only(torch.Tensor, lambda t: t.to(DEVICE), tuple(args))
+    return export_and_run(module, args, shapes)
+
+
+def export_and_run(module, args, shapes=None):
+    """Export `module` on `DEVICE`, run and check it on XLA CPU, and return its results as PyTorch
+    tensors.
+
+    `shapes` is its `dynamic_shapes`. `args` stay on their device.
+    """
+    # Factory calls in the program create tensors on `DEVICE`.
+    with torch.device(DEVICE):
+        ep = torch.export.export(module, args, dynamic_shapes=shapes)
+    exported, tensors = export(ep), named(ep, args)
+    outs = [from_np(o) for o in xla_run(exported.text, feed(exported, tensors))]
+    check(ep, tensors, exported, outs)
+    return outs
+
+
+def xfail(raises, reason):
+    """A strict xfail: the case raises `raises`, for `reason`."""
+    return pytest.mark.xfail(strict=True, raises=raises, reason=reason)
+
+
+@dataclass
+class Case:
+    """One op test: `fn` on `inputs(dtype)` for each of `dtypes`.
+
+    `marks` are its pytest marks, and `shapes` its inputs' `dynamic_shapes`.
+    """
+
+    name: str
+    fn: object
+    inputs: object
+    dtypes: tuple
+    marks: object = ()
+    shapes: object = None
+
+    def __str__(self):
+        return self.name
+
+
+def cases(items):
+    """A pytest test that runs each of `items` in each of its dtypes."""
+    pairs = [
+        pytest.param(c, d, id=f'{c}-{str(d)[6:]}', marks=c.marks) for c in items for d in c.dtypes
+    ]
+
+    @pytest.mark.parametrize('case,dtype', pairs)
+    def test(case, dtype):
+        # `Fn` takes its inputs as one tuple.
+        shapes = None if case.shapes is None else (case.shapes,)
+        run_on_device(Fn(case.fn).eval(), case.inputs(dtype), shapes)
+
+    return test
+
+
+def randn(*shape, dtype=torch.float32):
+    g = torch.Generator().manual_seed(0)
+    return torch.randn(*shape, generator=g, dtype=torch.float64).to(dtype)
+
+
+def randint(lo, hi, *shape, dtype=torch.int64):
+    g = torch.Generator().manual_seed(0)
+    return torch.randint(lo, hi, shape, generator=g).to(dtype)
+
+
+def inputs(*shapes):
+    """Inputs of normally distributed tensors of `shapes`, in the given dtype."""
+    return lambda d: tuple(randn(*s).to(d) for s in shapes)
+
+
+def ints(*shape, lo=0, hi=5):
+    """An input of integers in [lo, hi), in the given dtype."""
+    return lambda d: (randint(lo, hi, *shape).to(d),)

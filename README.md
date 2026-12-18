@@ -69,6 +69,25 @@ The error lists each such op with its node count and its first node.
 `export` issues a `UserWarning` of the form `<what>: <choice>` for each choice it makes on the program's behalf.
 Such a choice is a storage dtype.
 
+## Testing
+
+```bash
+ruff format --check
+ruff check
+python -m pytest -n auto tests
+python -m pytest -n auto --gpu tests
+```
+
+The commands need the `test` extra, which the development install above includes.
+The tested versions are PyTorch 2.14.0 and JAX 0.11.2.
+
+- `-n auto`: one pytest-xdist worker per core, each limited to its share of PyTorch and XLA CPU threads.
+- `--gpu`: builds each program and its inputs on CUDA before `torch.export`, so `torch.export` traces the ops that PyTorch dispatches on CUDA.
+
+Each test exports a program and runs it as a StableHLO consumer does, here XLA CPU.
+The passes under `tests/consumer/` legalize `@main` for XLA CPU, XLA CPU runs it, and the test checks the shapes and dtypes of its results.
+No test compares values.
+
 ## Documentation
 
 - `docs/lowerings.md`: each ATen op that torch-stablehlo lowers, the PyTorch definition it follows, and the StableHLO it emits
