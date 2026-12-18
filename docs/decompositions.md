@@ -6,6 +6,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
   - `decomp.EXTRA_DECOMPOSITIONS`: each op mapped to the ATen op, composite, or kernel that defines it.
   - `decomp.TORCH_DECOMP_OPS`: the `torch._decomp` entries of these ops, which the default table lacks.
   - `_stack` by `torch._refs.stack`, and `out_dtype` by `out_dtype_dense`.
+  - `optim.DECOMPOSITIONS` and `optim.INPLACE`: the `_fused_*` optimizer steps, as [Optimizer steps](#optimizer-steps) describes.
 - An entry also applies to an op that has a `CompositeImplicitAutograd` (CIA) kernel as well as a CPU or CUDA kernel, such as `silu_backward`, which `run_decompositions` would otherwise preserve.
 - Every other op is decomposed by PyTorch's own decomposition, in the dtypes that it specifies, such as `mse_loss` in f32 by `pw_cast_for_opmath`.
 - Each row below lists the ops that remain after `decompose` in a program that calls the op, leaving out `getitem` and the runtime asserts.
@@ -197,3 +198,22 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `out_dtype`            | its dense definition: the op in the promoted dtype, then `_to_copy`; on CUDA an int8 `mm` into int32 as `_int_mm` |
 | `_efficientzerotensor` | `zeros`, by `decomp.EXTRA_DECOMPOSITIONS`                                                                         |
+
+## Optimizer steps
+
+`torch_stablehlo.lower.optim` decomposes ATen's fused optimizer steps, following their ATen kernels.
+
+- Each op has a functional and an in-place form, and each fused step also has a `.tensor_lr` overload for a tensor learning rate.
+- A step is computed in its parameter's computation dtype, f32 for bf16 and f16, and each result is rounded once.
+- When a `grad_scale` is given, `g` is the gradient divided by it, and the unscaled gradient is stored back.
+- `maximize` then negates `g`.
+- Weight decay adds `weight_decay * p` to `g`, except in `_fused_adamw`.
+- A `found_inf` of 1 leaves every tensor unchanged.
+- The step count `t` arrives already incremented, as `torch.optim` passes it to the kernel.
+
+| op               | definition                 | StableHLO                                                                                                                                                                                                                                                                                                                                             |
+| ---------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `_fused_sgd`     | ATen kernel `sgd_math`     | `b = momentum * b + (1 - dampening) * g`, `g` on the first step; `p - lr * b`, or `p - lr * (g + momentum * b)` with `nesterov`; `p - lr * g` without momentum                                                                                                                                                                                        |
+| `_fused_adam`    | ATen kernel `adam_math`    | `m = lerp(m, g, 1 - beta1)`, `v = beta2 * v + (1 - beta2) * g * g`, as in `torch.optim.Adam`; `p - lr / (1 - beta1^t) * m / (sqrt(v) / sqrt(1 - beta2^t) + eps)`, with `amsgrad` by the running maximum of `v`; the bias corrections computed from the betas rounded to the computation dtype, in it, or in f64 for an f32 parameter with bf16 states |
+| `_fused_adamw`   | ATen kernel `adam_math`    | as `_fused_adam` of `p - lr * weight_decay * p`                                                                                                                                                                                                                                                                                                       |
+| `_fused_adagrad` | ATen kernel `adagrad_math` | `s = s + g * g`, `p - lr / (1 + (t - 1) * lr_decay) * g / (sqrt(s) + eps)`, with the rate `lr / (1 + (t - 1) * lr_decay)` computed in f64 and rounded once                                                                                                                                                                                            |
