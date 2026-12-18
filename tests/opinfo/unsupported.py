@@ -167,8 +167,6 @@ EXPORTER = {
     'nn.functional.dropout': (NI, 'an op with no lowering'),
     'nn.functional.dropout2d': (NI, 'an op with no lowering'),
     'nn.functional.dropout3d': (NI, 'an op with no lowering'),
-    'nn.functional.embedding': (NI, 'an op with no lowering'),
-    'nn.functional.embedding_bag': (NI, 'an op with no lowering'),
     'nn.functional.feature_alpha_dropout.with_train': (NI, 'an op with no lowering'),
     'nn.functional.fractional_max_pool2d': (NI, 'an op with no lowering'),
     'nn.functional.fractional_max_pool3d': (NI, 'an op with no lowering'),

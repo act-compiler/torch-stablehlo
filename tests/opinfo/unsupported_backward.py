@@ -95,7 +95,6 @@ UNSUPPORTED = (
                 'nn.functional.dropout',
                 'nn.functional.dropout2d',
                 'nn.functional.dropout3d',
-                'nn.functional.embedding',
                 'nn.functional.embedding_bag',
                 'nn.functional.feature_alpha_dropout.with_train',
                 'nn.functional.fractional_max_pool2d',

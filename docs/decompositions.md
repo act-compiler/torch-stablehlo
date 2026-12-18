@@ -50,16 +50,17 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Indexing
 
-| op                      | decomposes to                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------- |
-| `take`                  | `_local_scalar_dense`, `index.Tensor`, `select.int`, `view`                     |
-| `take_along_dim`        | `expand`, `gather`, `remainder.Scalar`                                          |
-| `index_add`             | `index_put`, `mul.Tensor`, `squeeze.dim`, `unsqueeze`                           |
-| `index_copy`            | `index_put`, `squeeze.dim`, `unsqueeze`                                         |
-| `index_fill.int_Scalar` | `clone`, `expand`, `index_put`, `scalar_tensor`, `squeeze.dim`, `unsqueeze`     |
-| `masked_fill.Scalar`    | `scalar_tensor`, `where.self`                                                   |
-| `_unsafe_index.Tensor`  | `index.Tensor`                                                                  |
-| `one_hot`               | `_to_copy`, `all`, `arange`, `eq.Tensor`, `ge.Scalar`, `lt.Scalar`, `unsqueeze` |
+| op                          | decomposes to                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| `take`                      | `_local_scalar_dense`, `index.Tensor`, `select.int`, `view`                     |
+| `take_along_dim`            | `expand`, `gather`, `remainder.Scalar`                                          |
+| `index_add`                 | `index_put`, `mul.Tensor`, `squeeze.dim`, `unsqueeze`                           |
+| `index_copy`                | `index_put`, `squeeze.dim`, `unsqueeze`                                         |
+| `index_fill.int_Scalar`     | `clone`, `expand`, `index_put`, `scalar_tensor`, `squeeze.dim`, `unsqueeze`     |
+| `masked_fill.Scalar`        | `scalar_tensor`, `where.self`                                                   |
+| `_unsafe_index.Tensor`      | `index.Tensor`                                                                  |
+| `one_hot`                   | `_to_copy`, `all`, `arange`, `eq.Tensor`, `ge.Scalar`, `lt.Scalar`, `unsqueeze` |
+| `embedding_bag.padding_idx` | `_embedding_bag_forward_only`, `clone`                                          |
 
 ## Norms, softmax, and attention
 
