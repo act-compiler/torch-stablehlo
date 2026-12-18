@@ -23,6 +23,28 @@ def line(B, x, idx, dim):
     return total(B, select(at(B, xs, dim, idx), x, B.const(0, dtype_of(x), xs)), [dim])
 
 
+def shifted(B, v, off):
+    """Shift `v` along its last dim: `w[..., j] = v[..., j + off]`, zero-filled."""
+    vs = shape_of(v)
+    n, d = vs[-1], len(vs) - 1
+    if abs(off) >= n:
+        return B.const(0, dtype_of(v), vs)
+    pad = B.const(0, dtype_of(v), [*vs[:-1], abs(off)])
+    if off > 0:
+        return shlo.ConcatenateOp([B.slice_dim(v, d, off, n), pad], d).result
+    return shlo.ConcatenateOp([pad, B.slice_dim(v, d, 0, n + off)], d).result
+
+
+def offdiag(B, x, off):
+    """Diagonal `v[..., j] = x[..., j, j - off]`, zero where the column is out of range."""
+    xs = shape_of(x)
+    r = len(xs)
+    on = cmp(
+        shlo.SubtractOp(iota(B, xs, r - 2), iota(B, xs, r - 1)).result, B.const(off, I64, xs), 'EQ'
+    )
+    return total(B, select(on, x, B.const(0, dtype_of(x), xs)), [r - 1])
+
+
 def outer(B, u, v):
     """Batched outer product `u[..., i] * v[..., j]`."""
     us = shape_of(u)
@@ -39,6 +61,14 @@ def first_max(B, v, keep):
     hit = shlo.AndOp(keep, cmp(v, B.broadcast(top, vs, list(range(d))), 'EQ')).result
     idx = B.reduce(select(hit, iota(B, vs, d), B.const(vs[-1], I64, vs)), [d], 'min')[0]
     return top, idx
+
+
+def last_true(B, flags, floor):
+    """Last index where `flags` is true, or per-matrix `floor` if larger."""
+    vs = shape_of(flags)
+    d = len(vs) - 1
+    idx = B.reduce(select(flags, iota(B, vs, d), B.const(-1, I64, vs)), [d], 'max')[0]
+    return shlo.MaxOp(idx, floor).result
 
 
 def swap_lines(B, x, p, q, dim, keep):

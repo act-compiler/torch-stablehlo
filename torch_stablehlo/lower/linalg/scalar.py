@@ -13,6 +13,12 @@ def absv(x):
     return shlo.AbsOp(x).result
 
 
+def sign_of(B, x, y):
+    """Fortran `SIGN(x, y)`: `|x|` with the sign of `y`."""
+    ax = absv(x)
+    return select(cmp(y, B.const(0, dtype_of(y), shape_of(y)), 'GE'), ax, neg(ax))
+
+
 def real(x):
     return shlo.RealOp(x).result if dtype_of(x).is_complex else x
 
