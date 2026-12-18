@@ -112,6 +112,7 @@ git diff tests/mlir-hashes-cpu.tsv
 ## Documentation
 
 - `docs/lowerings.md`: each ATen op that torch-stablehlo lowers, the PyTorch definition it follows, and the StableHLO it emits
+- `docs/decompositions.md`: the ops that PyTorch's decompositions break down before lowering, and what they become
 - `docs/dtypes.md`: the dtypes in which each op computes, fp4, and the storage dtypes
 - `docs/differences.md`: what is never emitted, and where the exported module differs from PyTorch's kernels
 - `docs/limitations.md`: what torch-stablehlo does not support, and what it does not implement yet
