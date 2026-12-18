@@ -2,7 +2,7 @@
 
 `lower_fun` traces the function on the fake tensors of the node's arguments, decomposes it as the
 program is decomposed, and lowers the resulting graph inline. `lower_fun_opmath` does so in the
-opmath type, as for a backward op.
+opmath type, as for a backward op defined by the `autograd_gradient` of its forward op.
 """
 
 import torch
@@ -80,3 +80,10 @@ def lower_fun_opmath(B, node, fn, args, made=()):
         return [None if d is None else o.to(d.dtype) for d, o in zip(declared, outs, strict=True)]
 
     return lower_fun(B, node, run, args, made)
+
+
+def autograd_gradient(fn, xs, g):
+    """The gradient of `fn(*xs)` with respect to each of `xs`, given output gradient `g`, by autograd."""
+    with torch.enable_grad():
+        xs = [x.detach().requires_grad_() for x in xs]
+        return torch.autograd.grad(fn(*xs), xs, g, allow_unused=True, materialize_grads=True)
