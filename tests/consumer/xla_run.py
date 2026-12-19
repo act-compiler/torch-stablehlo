@@ -17,7 +17,7 @@ from jax.sharding import Mesh, NamedSharding, PartitionSpec
 from jaxlib.mlir import passmanager
 from jaxlib.mlir._mlir_libs import _stablehlo
 
-from tests.consumer import bounded_dynamism, legalize_ragged_dot
+from tests.consumer import bounded_dynamism, legalize_collectives, legalize_ragged_dot
 
 # The dialect prefixes allowed in an exported module
 DIALECTS = ('builtin.', 'func.', 'stablehlo.', 'chlo.')
@@ -113,6 +113,7 @@ def xla_run(text, arrays, replicas=1):
         legalize_ragged_dot.run(module)
         refine(module, [a.shape for a in arrays])
         bounded_dynamism.run(module)
+        legalize_collectives.run(module)
         places = sized(module)
         text = str(module)
     client = get_backend('cpu')

@@ -14,6 +14,7 @@ This page lists the ops that `torch_stablehlo.lower.LOWER` lowers, the PyTorch d
   - "ATen kernel" or "ATen composite" for an op with no `_refs` or `_decomp` definition, naming the ATen function where it is not the op's own.
   - A name after the first in a cell shares the first name's namespace.
   - A LAPACK routine is named by its double-precision name, such as `dgeqrf`.
+  - The collectives table has no definition column, as its section names the one definition that every row follows.
   - `assumption: <basis>` marks a choice where PyTorch leaves the behavior undefined, and `<basis>` names what the choice follows.
   - `export` warns of each assumption that it makes with a `UserWarning` of the form `<what>: <choice>`, where `<what>` names the op, argument, or dtype.
 - **StableHLO**: the StableHLO or CHLO op of a one-to-one lowering, else the formula that the graph computes.
@@ -749,6 +750,23 @@ Module: `torch_stablehlo.lower.linalg`.
 | `linalg_matrix_sqrth`           | ATen kernel                | `Q diag(sqrt(max(w, 0))) Q^H` from `eigh` of the lower triangle, then `0.5 * (x + x^H)`                                                                                                                                                                                            |
 | `linalg_polar`                  | ATen kernel                | from the reduced SVD `A = U S Vh`: `U Vh`, and the Hermitian part of `Vh^H diag(S) Vh`                                                                                                                                                                                             |
 | `_compute_linear_combination`   | ATen kernel                | from zeros, `out[i] += x[j] * c[i, j]` for each `j` in turn, with each product and sum rounded to the result dtype; a complex `x` times its real `c` part by part                                                                                                                  |
+
+## Collectives
+
+Module: `torch_stablehlo.lower.collective`, with the submodules `reduce` and `move`, and `groups`, which resolves the process group.
+
+- Each rank is one replica: a collective takes `replica_groups` `[[0, ..., W-1]]` and no `channel_handle`, where `W` is the world size of the process group initialized when `export` runs.
+- Each lowering follows `torch.distributed._local_tensor`, which simulates every rank in one process.
+- A reduce op is `sum`, `avg`, `product`, `min`, `max`, `band`, `bor`, or `bxor`, computed in the input dtype.
+  - `avg` is the sum divided by `W`, truncated for integers.
+- A `_coalesced` op is one collective per tensor.
+- `torch.distributed.all_reduce` needs no row: export captures it as its functional op and a `copy`.
+
+| op                                                                                                                                 | StableHLO                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `_c10d_functional.all_reduce`, `all_reduce_coalesced`                                                                              | `all_reduce` by the reduce op                 |
+| `_c10d_functional.reduce_scatter_tensor`, `reduce_scatter_tensor_coalesced`, and `_c10d_functional_autograd.reduce_scatter_tensor` | `reduce_scatter` along dim 0 by the reduce op |
+| `_c10d_functional.wait_tensor`                                                                                                     | its input                                     |
 
 ## Higher-order ops
 
