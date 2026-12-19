@@ -23,6 +23,7 @@ FLOATS = (torch.float32, torch.bfloat16, torch.float16)
 F32 = (torch.float32,)
 COMPLEX = (torch.complex64, torch.complex128)
 I64_ONLY = (torch.int64,)
+U8 = (torch.uint8,)
 # The PyTorch device of each program, `cuda` under `--gpu`
 DEVICE = 'cpu'
 
