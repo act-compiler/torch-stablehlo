@@ -7338,6 +7338,15 @@ tests/ops/custom_ops/test_resolution.py::test_registered_over_cia_kernel[implici
 tests/ops/custom_ops/test_resolution.py::test_registered_partial	7d178b1ae0d52004729cff8053629d979d1195678fddc40063e9aa8a4aa3dfa3	aten.mul.Tensor
 tests/ops/custom_ops/test_resolution.py::test_unmapped[functional]	-	-
 tests/ops/custom_ops/test_resolution.py::test_unmapped_hint	-	-
+tests/ops/custom_ops/test_sglang.py::test_rmsnorm_weight_per_token	-	-
+tests/ops/custom_ops/test_sglang.py::test_sglang[fused_add_rmsnorm-float32]	0fe1efb27c7618b54871adf3f2cc9122780d8d7d6254caa276bcbdec18ea508c	aten.add.Tensor,aten.clone.default,aten.copy.default,aten.rms_norm.default
+tests/ops/custom_ops/test_sglang.py::test_sglang[gelu_and_mul-float32]	233b7dd44a17252b7b5809bad1b7bae1e0809ea47b990e871f9785eae2612aee	aten.copy.default,aten.gelu.default,aten.mul.Tensor,aten.new_empty.default,aten.slice.Tensor
+tests/ops/custom_ops/test_sglang.py::test_sglang[gelu_tanh_and_mul-float32]	8e59f95fae04a7fd545e878ae68b8bacaa3d5e91647d6e5dd4120691becd3cec	aten.copy.default,aten.gelu.default,aten.mul.Tensor,aten.new_empty.default,aten.slice.Tensor
+tests/ops/custom_ops/test_sglang.py::test_sglang[gemma_fused_add_rmsnorm-float16]	41d09bed9af589c1a552113e207bc8fcaf2744526dacf242ecb6d5e6064bb4c3	aten._to_copy.default,aten.add.Tensor,aten.clone.default,aten.copy.default,aten.mul.Tensor,aten.rms_norm.default
+tests/ops/custom_ops/test_sglang.py::test_sglang[gemma_rmsnorm-float32]	5d5283b7aedbc854d5202b36a4e68a492094302b85fbefb473ed0a88fe185401	aten.add.Tensor,aten.copy.default,aten.empty_like.default,aten.mul.Tensor,aten.rms_norm.default
+tests/ops/custom_ops/test_sglang.py::test_sglang[rmsnorm-float32]	269a1b00ba72ba482a23e31f059c34ec6a4c91f9f97f91d37a10829fdae9d387	aten.copy.default,aten.empty_like.default,aten.rms_norm.default
+tests/ops/custom_ops/test_sglang.py::test_sglang[rotary_gptj-float32]	ec6a46b57132ef60b66ca3c79c12db7da428396fe6a860f5154f86c6afc4134a	aten.add.Tensor,aten.alias.default,aten.cat.default,aten.clone.default,aten.copy.default,aten.index.Tensor,aten.mul.Tensor,aten.slice.Tensor,aten.split.Tensor,aten.sub.Tensor,aten.unsqueeze.default,aten.view.default,getitem
+tests/ops/custom_ops/test_sglang.py::test_sglang[silu_and_mul-float32]	80e105ae5eda18e3991918e3cf67e7ff70bc6c727ca2136339b472c410414a9a	aten.copy.default,aten.mul.Tensor,aten.new_empty.default,aten.sigmoid.default,aten.slice.Tensor
 tests/ops/custom_ops/test_triton.py::test_bare_triton_raises	-	-
 tests/ops/custom_ops/test_triton.py::test_registered_triton_op	210188fa473bf78a6ede24d3ecf8f14041d013098da367e71f4e75bb44c99aa0	aten.add.Tensor
 tests/ops/custom_ops/test_vllm.py::test_vllm[fused_add_rms_norm-float32]	0fe1efb27c7618b54871adf3f2cc9122780d8d7d6254caa276bcbdec18ea508c	aten.add.Tensor,aten.clone.default,aten.copy.default,aten.rms_norm.default
