@@ -16,7 +16,6 @@ from torch.utils import _pytree as pytree
 
 from tests import harness
 from tests.harness import DEVICE, Fn
-from tests.opinfo.python_impls import PYTHON_IMPLS
 from tests.opinfo.test_opinfo import SAMPLES, call, marked
 from tests.opinfo.unsupported_backward import UNSUPPORTED
 
@@ -42,8 +41,7 @@ def leaves(args, keep):
 
 def differentiable(op, sample):
     """`op`'s loss function on `sample`, and its tensors, of which the used ones need a gradient."""
-    # An op in `PYTHON_IMPLS` runs its Python implementation.
-    fn, args = call(PYTHON_IMPLS.get(op.op, op), sample)
+    fn, args = call(op, sample)
 
     def loss(*tensors):
         return squares(sample.output_process_fn_grad(fn(*tensors)))
