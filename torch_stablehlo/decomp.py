@@ -4,13 +4,14 @@ import contextlib
 import functools
 
 import torch
-from torch._export.utils import _is_preservable_cia_op
+from torch._export.utils import _check_valid_to_preserve, _is_preservable_cia_op
 from torch._higher_order_ops.out_dtype import out_dtype_dense
 from torch._library.custom_ops import _maybe_get_opdef
 from torch._library.utils import lookup_op
 from torch.fx.experimental.proxy_tensor import ProxyTorchDispatchMode
 
 from . import lower
+from .assume import assume
 from .builder import opmath
 from .lower import optim, quantized
 
@@ -108,6 +109,29 @@ def non_aten_ops(ep):
     return {op for op in ops if op.namespace not in ('aten', 'prims')}
 
 
+def has_cia_kernel(op):
+    """Whether `op` has its own CompositeImplicitAutograd (CIA) kernel, in C++ or `py_kernels`."""
+    key = torch._C.DispatchKey.CompositeImplicitAutograd
+    return torch._C._dispatch_has_kernel_for_dispatch_key(op.name(), key) or key in op.py_kernels
+
+
+def resolve_decomposition(op, own):
+    """The decomposition of non-ATen op `op`, or None.
+
+    It is its registered decomposition, else its Python CompositeExplicitAutograd kernel in `own`.
+    A registered decomposition issues a warning.
+    """
+    if (fn := torch._decomp.decomposition_table.get(op)) is not None:
+        # Its module and qualified name, else its type's, as for a `functools.partial`
+        named = fn if hasattr(fn, '__qualname__') else type(fn)
+        assume(
+            op.name(),
+            f'by its registered decomposition {named.__module__}.{named.__qualname__}',
+        )
+        return fn
+    return own.get(op)
+
+
 @contextlib.contextmanager
 def override_cia_kernel(op, fn):
     """Within the context, `fn` replaces the CIA kernel of `op`."""
@@ -121,6 +145,36 @@ def override_cia_kernel(op, fn):
         op.py_kernels.clear()
         op.py_kernels.update(saved)
         op._dispatch_cache.clear()
+
+
+@contextlib.contextmanager
+def custom_op_decompositions(ep):
+    """Yield decomposition-table entries for the non-ATen ops in `ep` that have no lowering.
+
+    A functional op that PyTorch can preserve gets a table entry. Within the context, the
+    decomposition of every other op is installed as its CIA kernel.
+    """
+    # Each op with a Python CompositeExplicitAutograd kernel is decomposed by that kernel.
+    key = torch._C.DispatchKey.CompositeExplicitAutograd
+    own = {op: functools.partial(op._op_dk, key) for op in non_aten_ops(ep) if python_composite(op)}
+    with contextlib.ExitStack() as stack:
+        for op in sorted(non_aten_ops(ep), key=lambda op: op.name()):
+            if (
+                op in lower.LOWER
+                or op in quantized.DECOMPOSITIONS
+                or (fn := resolve_decomposition(op, own)) is None
+            ):
+                continue
+            # A functional op that PyTorch can preserve gets a table entry.
+            if not op._schema.is_mutable and (
+                not has_cia_kernel(op) or _check_valid_to_preserve(op)
+            ):
+                own[op] = fn
+                continue
+            # Any other op is decomposed through an overridden CIA kernel.
+            own.pop(op, None)
+            stack.enter_context(override_cia_kernel(op, fn))
+        yield own
 
 
 def table(own=None):
@@ -182,13 +236,10 @@ def override_proxy_mode(op, fn):
 def decompose(ep):
     """`ep` decomposed to Core ATen, preserving each op that has a lowering.
 
-    It runs `run_decompositions` with `table`, the Python CompositeExplicitAutograd kernels of the
-    non-ATen ops, and `optim.INPLACE` for in-place optimizer ops.
+    It runs `run_decompositions` with `table`, the `custom_op_decompositions` of the non-ATen ops,
+    and `optim.INPLACE` for in-place optimizer ops.
     """
-    # Each op with a Python CompositeExplicitAutograd kernel is decomposed by that kernel.
-    key = torch._C.DispatchKey.CompositeExplicitAutograd
-    own = {op: functools.partial(op._op_dk, key) for op in non_aten_ops(ep) if python_composite(op)}
-    with contextlib.ExitStack() as stack:
+    with custom_op_decompositions(ep) as own, contextlib.ExitStack() as stack:
         entries = table(own)
         for op in filter(shadowed_by_backend_kernel, entries):
             stack.enter_context(override_proxy_mode(op, entries[op]))
