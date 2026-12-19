@@ -171,6 +171,13 @@ Module: `torch_stablehlo.lower.reduce`, with the submodule `reduction`.
 
 Module: `torch_stablehlo.lower.index`.
 
+### Gathers
+
+| op             | definition                 | StableHLO                                                                                                                                          |
+| -------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index_select` | `torch._refs.index_select` | `stablehlo.gather` of full slices along `dim`                                                                                                      |
+| `gather`       | ATen kernel                | `gather` of single elements at iota coordinates, with `index` at `dim`; a 0-dim `x` broadcast over the index; an empty constant along an empty dim |
+
 ### Triangle indices
 
 | op                             | definition                                 | StableHLO                                                                                                     |

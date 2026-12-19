@@ -14,17 +14,18 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Contractions
 
-| op                    | decomposes to                                                                     |
-| --------------------- | --------------------------------------------------------------------------------- |
-| `linear`              | `addmm`, `t`, `view`                                                              |
-| `addmm.dtype`         | `add.Tensor`, `mm.dtype`, `mul.Tensor`                                            |
-| `matmul`              | `dot`, `mm`, `mv`, `squeeze.dim`, `unsqueeze`                                     |
-| `einsum`              | `mul.Tensor`, `permute`, `sum.dim_IntList`, `unsqueeze`                           |
-| `tensordot`           | `dot`, `mm`, `mul.Tensor`, `permute`, `squeeze`, `sum`, `sum.dim_IntList`, `view` |
-| `outer`               | `mul.Tensor`, `view`                                                              |
-| `kron`                | `_unsafe_view`, `mul.Tensor`                                                      |
-| `_addmm_activation`   | `add.Tensor`, `gelu`, `mm`, `mul.Tensor`                                          |
-| `linalg_matrix_power` | `_to_copy`, `arange`, `clone`, `copy`, `eq.Tensor`, `mm`, `unsqueeze`             |
+| op                    | decomposes to                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| `linear`              | `addmm`, `t`, `view`                                                                             |
+| `addmm.dtype`         | `add.Tensor`, `mm.dtype`, `mul.Tensor`                                                           |
+| `matmul`              | `dot`, `mm`, `mv`, `squeeze.dim`, `unsqueeze`                                                    |
+| `einsum`              | `mul.Tensor`, `permute`, `sum.dim_IntList`, `unsqueeze`                                          |
+| `tensordot`           | `dot`, `mm`, `mul.Tensor`, `permute`, `squeeze`, `sum`, `sum.dim_IntList`, `view`                |
+| `outer`               | `mul.Tensor`, `view`                                                                             |
+| `kron`                | `_unsafe_view`, `mul.Tensor`                                                                     |
+| `linalg_cross`        | `add.Tensor`, `arange`, `expand`, `index_select`, `mul.Tensor`, `remainder.Scalar`, `sub.Tensor` |
+| `_addmm_activation`   | `add.Tensor`, `gelu`, `mm`, `mul.Tensor`                                                         |
+| `linalg_matrix_power` | `_to_copy`, `arange`, `clone`, `copy`, `eq.Tensor`, `mm`, `unsqueeze`                            |
 
 ## Shapes
 
@@ -47,6 +48,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 | op                   | decomposes to                                                                   |
 | -------------------- | ------------------------------------------------------------------------------- |
+| `take_along_dim`     | `expand`, `gather`, `remainder.Scalar`                                          |
 | `masked_fill.Scalar` | `scalar_tensor`, `where.self`                                                   |
 | `one_hot`            | `_to_copy`, `all`, `arange`, `eq.Tensor`, `ge.Scalar`, `lt.Scalar`, `unsqueeze` |
 
@@ -76,6 +78,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 | op                                 | decomposes to                                                                                                  |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `nll_loss_nd`                      | `gather`, `mul.Tensor`, `ne.Scalar`, `neg`, `scalar_tensor`, `squeeze.dim`, `unsqueeze`, `view`, `where.self`  |
 | `mse_loss`                         | `mean`, `pow.Tensor_Scalar`, `sub.Tensor`, `sum`                                                               |
 | `l1_loss`                          | `abs`, `mean`, `sub.Tensor`, `sum`                                                                             |
 | `smooth_l1_loss`                   | `abs`, `div.Tensor`, `lt.Scalar`, `mean`, `mul.Tensor`, `pow.Tensor_Scalar`, `sub.Tensor`, `sum`, `where.self` |
