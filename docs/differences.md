@@ -28,10 +28,11 @@ This page lists what the exported module leaves out, and where its results diffe
 
 ### Values and orders
 
-| case                                                                    | PyTorch kernels                                                                                                                | exported module                 | followed                      |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- | ----------------------------- |
-| `pow.Tensor_Scalar` in f16 with exponent -0.5, an input of -0 or `-inf` | the CPU kernel calls `std::pow`, which gives `+inf` and 0, and the CUDA kernel calls `rsqrt`, which gives `-inf` and NaN       | `rsqrt`                         | `torch._refs`: the definition |
-| `linspace` in f16                                                       | both kernels compute the step in f16; the CPU kernel rounds each point once, and the CUDA kernel also rounds `step * i` to f16 | each point in f32, rounded once | `torch._refs`: the definition |
+| case                                                                    | PyTorch kernels                                                                                                                | exported module                                    | followed                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- | ----------------------------- |
+| `sort(stable=False)`, `topk` ties                                       | orders that PyTorch documents as unspecified: the CPU kernel's `std::sort`, and on CUDA an order that depends on the size      | a stable sort: equal values keep their input order | neither kernel                |
+| `pow.Tensor_Scalar` in f16 with exponent -0.5, an input of -0 or `-inf` | the CPU kernel calls `std::pow`, which gives `+inf` and 0, and the CUDA kernel calls `rsqrt`, which gives `-inf` and NaN       | `rsqrt`                                            | `torch._refs`: the definition |
+| `linspace` in f16                                                       | both kernels compute the step in f16; the CPU kernel rounds each point once, and the CUDA kernel also rounds `step * i` to f16 | each point in f32, rounded once                    | `torch._refs`: the definition |
 
 ### Where both kernels depart from the definition
 

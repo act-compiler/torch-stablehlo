@@ -200,6 +200,15 @@ Module: `torch_stablehlo.lower.index`.
 | `masked_select`                      | ATen kernel | `x` and `mask` broadcast, then the elements where `mask` is true in row-major order, a dynamic count                                                                                                  |
 | `masked_scatter`                     | ATen kernel | `x` and `mask` broadcast, the `i`-th true element taking `src`'s `i`-th element in row-major order                                                                                                    |
 
+### Sorting and searching
+
+| op                                           | definition              | StableHLO                                                                                                                                                  |
+| -------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sort`, `sort.stable`                        | ATen kernel             | a stable `stablehlo.sort` of `(x, iota)`, floats by `TOTALORDER` with every NaN as +NaN and -0 as +0                                                       |
+| `topk`                                       | ATen kernel             | the first `k` entries of the stable sort, descending for `largest`                                                                                         |
+| `searchsorted.Tensor`, `searchsorted.Scalar` | ATen kernel             | an unrolled binary search per value in `ceil(log2(n + 1))` steps, or a `while` loop of halvings for a dynamic `n`, through `sorter`, in the promoted dtype |
+| `bucketize.Tensor`, `bucketize.Scalar`       | `torch._refs.bucketize` | `searchsorted` of `x` in the 1-D `boundaries`                                                                                                              |
+
 ### Views
 
 | op                              | definition                                 | StableHLO                                                                                                                                                                                           |

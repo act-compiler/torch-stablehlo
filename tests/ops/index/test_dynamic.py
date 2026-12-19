@@ -5,8 +5,8 @@ from torch.export import Dim
 
 from tests.harness import F32, Case, cases, randint, randn
 
-# A dynamic dimension
-S = Dim('s', min=2)
+# Two dynamic dimensions
+S, T = Dim('s', min=2), Dim('t', min=2)
 
 DYNAMIC = [
     Case(
@@ -24,6 +24,14 @@ DYNAMIC = [
         F32,
         (),
         ({0: S}, None, None),
+    ),
+    Case(
+        'searchsorted',
+        lambda s, v: torch.searchsorted(s, v),
+        lambda d: (torch.sort(randn(3, 9)).values.to(d), randn(3, 4).to(d)),
+        F32,
+        (),
+        ({1: S}, {1: T}),
     ),
 ]
 
