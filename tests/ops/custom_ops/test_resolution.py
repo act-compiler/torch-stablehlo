@@ -1,6 +1,6 @@
 """How a custom op is exported: a registered decomposition takes precedence over a Python
 CompositeExplicitAutograd kernel and a custom-op decomposition. Export raises for an op with none
-of them."""
+of them, and for an op whose schema differs from its custom-op decomposition's."""
 
 import functools
 import re
@@ -145,6 +145,28 @@ def own_into(a, b):
     return out
 
 
+# A Hub op with both a custom-op and a registered decomposition
+HUB = torch.library.Library('_activation_cuda_1111111', 'FRAGMENT')
+define(HUB, 'silu_and_mul(Tensor! out, Tensor input) -> ()')
+
+
+@torch._decomp.register_decomposition(torch.ops._activation_cuda_1111111.silu_and_mul.default)
+def silu_and_mul_decomposition(out, x):
+    d = x.shape[-1] // 2
+    out.copy_(torch.nn.functional.silu(x[..., :d]) * x[..., d:])
+
+
+def silu_and_mul(x):
+    out = x.new_empty(x.shape[0], x.shape[1] // 2)
+    torch.ops._activation_cuda_1111111.silu_and_mul(out, x)
+    return out
+
+
+# A Hub op whose schema differs from its custom-op decomposition's
+OTHER = torch.library.Library('_activation_2222222', 'FRAGMENT')
+define(OTHER, 'silu_and_mul(Tensor! out, Tensor input, float limit) -> ()')
+
+
 # A functional op and a mutating op with no decomposition and no composite kernel
 @torch.library.custom_op('custom_ops::unmapped', mutates_args=(), device_types='cuda')
 def unmapped(a: torch.Tensor) -> torch.Tensor:
@@ -208,6 +230,25 @@ def test_registered_partial():
 def test_composite_explicit_autograd_mutating(recwarn):
     run_on_device(Fn(own_into).eval(), (X, Y))
     assert not [w for w in recwarn if 'custom_ops::mm_own_into' in str(w.message)]
+
+
+def test_registered_before_custom_op_decomposition(recwarn):
+    run_on_device(Fn(silu_and_mul).eval(), inputs((6, 64))(torch.float32))
+    messages = [str(w.message) for w in recwarn if 'silu_and_mul' in str(w.message)]
+    name = '_activation_cuda_1111111::silu_and_mul'
+    assert messages == [
+        f'{name}: by its registered decomposition {__name__}.silu_and_mul_decomposition'
+    ]
+
+
+def test_other_schema_raises():
+    def fn(x):
+        out = x.new_empty(x.shape[0], x.shape[1] // 2)
+        torch.ops._activation_2222222.silu_and_mul(out, x, 7.0)
+        return out
+
+    with pytest.raises(NotImplementedError, match='its custom-op decomposition, written for '):
+        run_on_device(Fn(fn).eval(), inputs((6, 64))(torch.float32))
 
 
 @pytest.mark.xfail(
