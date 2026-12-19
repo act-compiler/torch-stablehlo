@@ -1,4 +1,4 @@
-"""Reductions: means, extrema, `all`, and `hash_tensor`."""
+"""Reductions: means, extrema, `all`, variances, and `hash_tensor`."""
 
 import torch
 
@@ -18,6 +18,7 @@ def rows(a):
 CASES = [
     Case('mean_dynamic_cols', lambda a: rows(a).mean(-1), inputs((8, 16)), F32),
     Case('all_dims', lambda a: (a > -2).all((0, 1)), inputs((4, 8, 16)), F32),
+    Case('var_dynamic_half', lambda a: rows(a).var(0, correction=0.5), inputs((8, 16)), F32),
     # `_aminmax`, called directly
     Case('aminmax_legacy', lambda a: torch.ops.aten._aminmax(a), inputs((4, 8)), (torch.bfloat16,)),
     Case('aminmax_legacy_dim', lambda a: torch.ops.aten._aminmax(a, 1, True), inputs((4, 8)), F32),
@@ -35,6 +36,7 @@ CASES = [
 DYNAMIC = [
     Case('argmax_all', lambda a: a.argmax(), inputs((8, 5)), F32, shapes=ROWS),
     Case('min_dim', lambda a: a.min(0), inputs((8, 5)), F32, shapes=ROWS),
+    Case('std_mean', lambda a: torch.std_mean(a, 0), inputs((8, 5)), F32, shapes=ROWS),
 ]
 
 

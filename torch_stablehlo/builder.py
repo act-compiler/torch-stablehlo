@@ -271,6 +271,10 @@ class Builder(Sizes):
             sizes.insert(d, 1)
         return self.reshape(r, sizes)
 
+    def back(self, r, xs, dims):
+        """Reduced `r` broadcast back over `xs`."""
+        return self.broadcast(r, xs, [i for i in range(len(xs)) if i not in dims])
+
     def reduce(self, x, dims, kind):
         """`x` reduced by `kind` over `dims`, and the remaining sizes.
 

@@ -149,7 +149,9 @@ Module: `torch_stablehlo.lower.elementwise`.
 
 ## Reductions
 
-Module: `torch_stablehlo.lower.reduce`, with the submodules `reduction` and `scan`.
+Module: `torch_stablehlo.lower.reduce`, with the submodules `reduction`, `statistics`, and `scan`.
+
+- `var` and `std` of a complex input sum the moments of the real and imaginary parts, as ATen's `std_var_out` does.
 
 ### Sums, extrema, and logic
 
@@ -166,6 +168,13 @@ Module: `torch_stablehlo.lower.reduce`, with the submodules `reduction` and `sca
 | `max.dim`, `min.dim`         | ATen kernel                | as `argmax` and `argmin`, also returning the value                                                                                                |
 | `hash_tensor`                | ATen kernel                | `reduce` by `xor` of the bits as ui64: floats through f64, signed integers sign-extended to 64 bits, and unsigned integers and bool zero-extended |
 | `_aminmax`, `_aminmax.dim`   | ATen kernel `aminmax`      | `(amin, amax)`: `reduce` by `minimum` and `maximum` over `dim`, or over every dim when none is given                                              |
+
+### Moments
+
+| op                                           | definition                         | StableHLO                                                                                                |
+| -------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `var.correction`, `std.correction`           | `torch._refs.var`, `std`           | in f32: `mean = sum(x) / n`, then `sum((x - mean)^2) / max(n - correction, 0)`, and its `sqrt` for `std` |
+| `var_mean.correction`, `std_mean.correction` | `torch._refs.var_mean`, `std_mean` | as `var` and `std`, also returning `mean`                                                                |
 
 ### Scans
 

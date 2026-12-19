@@ -17,6 +17,10 @@ def transposed(v, perm):
 
 
 # Elementwise ops on values of the same shape
+def add(a, b):
+    return shlo.AddOp(a, b).result
+
+
 def sub(a, b):
     return shlo.SubtractOp(a, b).result
 
