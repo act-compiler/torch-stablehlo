@@ -33,6 +33,19 @@ CASES = [
         F32,
     ),
     Case('put', lambda x, i, v: x.put(i, v), given((3, 5), none(0), randn(0)), F32),
+    # A data-dependent output length
+    Case(
+        'repeat_interleave',
+        lambda x, n: x.repeat_interleave(n, 0),
+        given((0, 5), none(0)),
+        F32,
+    ),
+    Case(
+        'segment_reduce',
+        lambda x, n: torch.segment_reduce(x, 'sum', lengths=n),
+        given((0,), none(0)),
+        F32,
+    ),
     Case('unique', lambda x: torch.unique(x, return_counts=True), given((0,)), F32),
 ]
 
