@@ -1,9 +1,13 @@
-"""Fake-quantize forward ops: the cachemask and learnable variants."""
+"""Fake-quantize forward ops: the cachemask and learnable variants, and the fused observer."""
 
+import math
+
+import pytest
 import torch
 from torch.export import Dim
 
-from tests.harness import F32, Case, cases, inputs, randn, xfail
+from tests.harness import DEVICE, F32, Case, Fn, cases, inputs, randn, xfail
+from torch_stablehlo import export
 
 # int4's range, as `quant_min, quant_max`
 INT4 = (-8, 7)
@@ -17,6 +21,30 @@ def tensors(zero=I32, channels=1):
         randn(channels).abs() + 0.1,
         torch.ones(channels, dtype=zero),
     )
+
+
+def state(n):
+    """Floats, both flags on, and `n`-channel observer state whose extrema have the given dtype."""
+    return lambda d: (
+        randn(4, 8).to(d),
+        torch.tensor([1]),
+        torch.tensor([1]),
+        torch.full((n,), -1.0, dtype=d),
+        torch.full((n,), math.inf, dtype=d),
+        torch.ones(n),
+        torch.zeros(n, dtype=I32),
+    )
+
+
+def fused(rows, symmetric, axis=0):
+    """The fused observer's output and the state it updates."""
+
+    def fn(x, observing, quantizing, *state):
+        args = (0.01, *INT4, axis, rows, symmetric)
+        out = torch.fused_moving_avg_obs_fake_quant(x, observing, quantizing, *state, *args)
+        return out, *state
+
+    return fn
 
 
 CASES = [
@@ -63,6 +91,23 @@ CASES = [
         lambda d: (randn(4, 8).to(d), randn(8), randn(8)),
         F32,
     ),
+    Case('fused_rows', fused(True, False), state(4), F32),
+    Case(
+        'fused_rows_axis',
+        fused(True, False, 1),
+        state(8),
+        F32,
+        xfail(NotImplementedError, 'the kernels disagree on a channel axis other than 0'),
+    ),
+    Case(
+        'fused_wide_state',
+        fused(False, False),
+        state(2),
+        F32,
+        xfail(
+            NotImplementedError, 'the kernels disagree on observer state of more than one element'
+        ),
+    ),
 ]
 
 # Dynamic rows, at least 2
@@ -84,3 +129,15 @@ DYNAMIC = [
 
 test_fake_quantize = cases(CASES)
 test_fake_quantize_dynamic = cases(DYNAMIC)
+
+
+def test_fused_empty_state():
+    # The first step resizes an empty observer state.
+    x, observing, quantizing, *_ = state(4)(torch.float32)
+    empty = torch.empty(0), torch.empty(0), torch.ones(1), torch.zeros(1, dtype=I32)
+    with torch.device(DEVICE):
+        args = tuple(t.to(DEVICE) for t in (x, observing, quantizing, *empty))
+        ep = torch.export.export(Fn(fused(True, True)), args)
+    with pytest.warns(UserWarning, match='_fused_moving_avg_obs_fq_helper with empty running'):
+        results = export(ep).results
+    assert [r.shape for r in results if r.kind == 'input_mutation'] == [(4,)] * 4
