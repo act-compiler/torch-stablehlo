@@ -122,6 +122,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `heaviside`                 | `eq.Scalar`, `expand`, `isnan`, `logical_or`, `lt.Scalar`, `scalar_tensor`, `where.self`                                                        |
 | `isclose`                   | `abs`, `add.Scalar`, `bitwise_and.Tensor`, `bitwise_or.Tensor`, `eq.Tensor`, `le.Tensor`, `mul.Scalar`, `mul.Tensor`, `ne.Scalar`, `sub.Tensor` |
 | `isfinite`                  | `abs`, `eq.Tensor`, `mul.Tensor`, `ne.Scalar`                                                                                                   |
+| `isin.Tensor_Tensor`        | `any.dims`, `eq.Tensor`, `index.Tensor`, `lt.Scalar`, `scalar_tensor`, `searchsorted.Tensor`, `sort`, `view`, `where.self`                      |
 | `floor_divide`              | `div.Tensor_mode`                                                                                                                               |
 | `square`                    | `pow.Tensor_Scalar`                                                                                                                             |
 | `rsub.Scalar`               | `sub.Tensor`                                                                                                                                    |
@@ -131,12 +132,14 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Reductions
 
-| op              | decomposes to                                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------------------------- |
-| `nansum`        | `isnan`, `scalar_tensor`, `sum.dim_IntList`, `where.self`                                                     |
-| `nanmean`       | `detach`, `div.Tensor`, `isnan`, `logical_not`, `ne.Tensor`, `scalar_tensor`, `sum.dim_IntList`, `where.self` |
-| `count_nonzero` | `ne.Scalar`, `sum.dim_IntList`                                                                                |
-| `aminmax`       | `amax`, `amin`                                                                                                |
+| op                | decomposes to                                                                                                                                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nansum`          | `isnan`, `scalar_tensor`, `sum.dim_IntList`, `where.self`                                                                                                                                                                                       |
+| `nanmean`         | `detach`, `div.Tensor`, `isnan`, `logical_not`, `ne.Tensor`, `scalar_tensor`, `sum.dim_IntList`, `where.self`                                                                                                                                   |
+| `count_nonzero`   | `ne.Scalar`, `sum.dim_IntList`                                                                                                                                                                                                                  |
+| `aminmax`         | `amax`, `amin`                                                                                                                                                                                                                                  |
+| `quantile.scalar` | `_to_copy`, `abs`, `add.Tensor`, `any.dim`, `ceil`, `expand`, `full_like`, `gather`, `ge.Scalar`, `isnan`, `mul.Scalar`, `mul.Tensor`, `scalar_tensor`, `sort`, `squeeze.dim`, `sub.Tensor`, `transpose.int`, `unsqueeze`, `view`, `where.self` |
+| `argsort`         | `sort`                                                                                                                                                                                                                                          |
 
 ## Resampling and padding
 
