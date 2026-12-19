@@ -177,21 +177,22 @@ What each capture method does not support is listed in [docs/limitations.md](doc
 ```bash
 ruff format --check
 ruff check
-python -m pytest -n auto tests
-python -m pytest -n auto --gpu tests
+python -m pytest -n auto --dist loadgroup tests
+python -m pytest -n auto --dist loadgroup --gpu tests
 ```
 
 The commands need the `test` extra, which the development install above includes.
 The tested versions are PyTorch 2.14.0 and JAX 0.11.2.
 
 - `-n auto`: one pytest-xdist worker per core, each limited to its share of PyTorch and XLA CPU threads.
+- `--dist loadgroup`: runs each model family's tests on one worker.
 - `--gpu`: builds each program and its inputs on CUDA before `torch.export`, so `torch.export` traces the ops that PyTorch dispatches on CUDA.
   - An OpInfo op and dtype pair that CUDA does not support is not collected.
 
 Each test exports a program and runs it as a StableHLO consumer does, here XLA CPU.
 The passes under `tests/consumer/` legalize `@main` for XLA CPU, XLA CPU runs it, and the test checks the shapes and dtypes of its results.
 No test compares values.
-The Triton tests are skipped where Triton is not installed.
+The model tests download their checkpoints from the Hugging Face Hub, and the Triton tests are skipped where Triton is not installed.
 The CI runs the first three commands on amd64 and arm64.
 
 ### Expected MLIR Hashes
@@ -208,7 +209,7 @@ To accept a change in the emitted MLIR, run every test with `--accept-hashes`, w
 Then copy the record over the expected file, and review the diff:
 
 ```bash
-python -m pytest -n auto --accept-hashes tests
+python -m pytest -n auto --dist loadgroup --accept-hashes tests
 cp out/mlir-hashes-cpu.tsv tests/
 git diff tests/mlir-hashes-cpu.tsv
 ```
