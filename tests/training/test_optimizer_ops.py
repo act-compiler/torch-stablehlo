@@ -58,7 +58,7 @@ def fused(name, overload, lr):
 
 
 # No fused case: Dynamo rejects one once the process has used `torch.compile`.
-test_strict = cases([strict('adam', 'foreach')])
+test_strict = cases([strict('adagrad', 'single'), strict('adam', 'foreach')])
 test_fused_op = cases(
     [
         fused(name, overload, lr)

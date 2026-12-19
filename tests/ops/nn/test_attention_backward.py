@@ -1,12 +1,14 @@
 """Attention backward ops after their forward ops.
 
-The ops cover flash, efficient, CPU flash, and overrideable attention.
+The ops cover flash, efficient, CPU flash, overrideable, and flex attention.
 """
 
+import pytest
 import torch
 from torch.export import Dim
+from torch.nn.attention.flex_attention import create_block_mask, flex_attention
 
-from tests.harness import F32, Case, cases, inputs, xfail
+from tests.harness import DEVICE, F32, Case, Fn, cases, inputs, joint, randn, xfail
 
 # Heads-first query and key shapes
 Q, KV = (2, 4, 12, 16), (2, 4, 20, 16)
@@ -106,3 +108,35 @@ DYNAMIC = [
 
 test_attention_backward = cases(CASES)
 test_attention_backward_dynamic = cases(DYNAMIC)
+
+# Flex attention: heads first, one block long, and K and V with half the heads
+FQ, FKV = (2, 4, 128, 16), (2, 2, 128, 16)
+
+
+def flex_loss(q, k, v, bias):
+    """A loss over causal flex attention and its logsumexp.
+
+    Each score is scaled and offset by its head's `bias`.
+    """
+
+    def biased(score, b, h, i, j):
+        return score * 1.5 + bias[h]
+
+    def causal(b, h, i, j):
+        return i >= j
+
+    blocks = create_block_mask(causal, None, None, 128, 128, device=q.device)
+    out, lse = flex_attention(
+        q, k, v, score_mod=biased, block_mask=blocks, enable_gqa=True, return_lse=True
+    )
+    return out.float().square().sum() + lse.square().sum()
+
+
+@pytest.mark.skipif(DEVICE == 'cpu', reason='PyTorch: flex_attention has no backward on CPU')
+@pytest.mark.parametrize(
+    'sizes,dtype',
+    [pytest.param((FQ, FKV, FKV, (4,)), torch.float32, id='captured-float32')],
+)
+def test_flex_backward(sizes, dtype):
+    args = tuple(randn(*s, dtype=dtype).to(DEVICE).requires_grad_() for s in sizes)
+    joint(Fn(flex_loss), args)
