@@ -245,6 +245,7 @@ def decompose(ep):
     It runs `run_decompositions` with `table`, the `custom_op_decompositions` of the non-ATen ops,
     and `optim.INPLACE` for in-place optimizer ops, then `custom_ops.rewrite_targets`.
     """
+    lower.resolve_lazy_lowerings()
     with custom_op_decompositions(ep) as own, contextlib.ExitStack() as stack:
         entries = table(own)
         for op in filter(shadowed_by_backend_kernel, entries):
