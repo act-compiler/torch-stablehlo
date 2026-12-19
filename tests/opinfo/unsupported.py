@@ -118,7 +118,6 @@ EXPORTER = {
     'scan.simple': (NI, 'an op with no lowering'),
     'sparse.mm.reduce': (NI, 'a sparse layout: StableHLO tensors are dense'),
     'sparse.sampled_addmm': (NI, 'a sparse layout: StableHLO tensors are dense'),
-    'special.airy_ai': (NI, 'an op with no lowering'),
     'special.chebyshev_polynomial_t': (NI, 'an op with no lowering'),
     'special.chebyshev_polynomial_u': (NI, 'an op with no lowering'),
     'special.chebyshev_polynomial_v': (NI, 'an op with no lowering'),
