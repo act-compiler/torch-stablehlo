@@ -154,14 +154,20 @@ Module: `torch_stablehlo.lower.elementwise`.
 
 Module: `torch_stablehlo.lower.special`.
 
+- A `_refs.special` entry that only calls a prim has no formula, so its row cites the ATen kernel that the prim runs.
 - Each function is computed in f32, and its Cephes constants are in f32 unless a row says f64.
+- `P(t) / Q(t)` is a ratio of the kernel's polynomials, each evaluated by Horner's rule.
 
-### Gamma functions
+### Error and incomplete gamma functions
 
-| op                  | definition                                                                                            | StableHLO                                                                                                                                                                                                   |
-| ------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `igamma`, `igammac` | ATen kernel, CUDA's `calc_igamma`, `calc_igammac`                                                     | Cephes: the NaN, 0, and 1 edge cases, then the asymptotic series near `x = a` for large `a`, else the power series, the continued fraction, or the alternating series                                       |
-| `igamma` loops      | ATen kernel, CUDA's `_igam_helper_series`, `_igamc_helper_series`, `_igamc_helper_continued_fraction` | each series summed in a `while` loop until every element's relative term is at most `MACHEP`, up to 1999 or 2000 terms; the terms that ATen computes in double, such as `_igam_helper_fac`, computed in f64 |
+| op                        | definition                                                                                            | StableHLO                                                                                                                                                                                                             |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `special_erfcx`, `x >= 0` | ATen kernel, CUDA's `erfcx`                                                                           | up to 50, the kernel's `erfcx_y100` Chebyshev table at `y = 400 / (4 + x)`, its Horner sum in f64; above 50, `(x^2 * (x^2 + 4.5) + 2) / (sqrt(pi) * x * (x^2 * (x^2 + 5) + 3.75))`; above `5e7`, `1 / (sqrt(pi) * x)` |
+| `special_erfcx`, `x < 0`  | ATen kernel, CUDA's `erfcx`                                                                           | `2 * exp(x^2) - erfcx_y100(400 / (4 - x))`; `2 * exp(x^2)` below -6.1; inf below -26.7; NaN kept                                                                                                                      |
+| `special_ndtri`           | ATen kernel `calc_ndtri`                                                                              | in the middle range, `(u + u * u^2 * P(u^2) / Q(u^2)) * sqrt(2 pi)` with `u = y - 0.5`                                                                                                                                |
+| `special_ndtri` tails     | ATen kernel `calc_ndtri`                                                                              | `-(t - log(t) / t - z * P(z) / Q(z))` with `t = sqrt(-2 log(y))` and `z = 1 / t`; above `1 - exp(-2)`, the same form at `1 - y`, not negated; `-inf` at 0 and `inf` at 1; NaN outside [0, 1]                          |
+| `igamma`, `igammac`       | ATen kernel, CUDA's `calc_igamma`, `calc_igammac`                                                     | Cephes: the NaN, 0, and 1 edge cases, then the asymptotic series near `x = a` for large `a`, else the power series, the continued fraction, or the alternating series                                                 |
+| `igamma` loops            | ATen kernel, CUDA's `_igam_helper_series`, `_igamc_helper_series`, `_igamc_helper_continued_fraction` | each series summed in a `while` loop until every element's relative term is at most `MACHEP`, up to 1999 or 2000 terms; the terms that ATen computes in double, such as `_igam_helper_fac`, computed in f64           |
 
 ## Reductions
 
