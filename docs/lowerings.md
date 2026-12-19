@@ -156,7 +156,31 @@ Module: `torch_stablehlo.lower.special`.
 
 - A `_refs.special` entry that only calls a prim has no formula, so its row cites the ATen kernel that the prim runs.
 - Each function is computed in f32, and its Cephes constants are in f32 unless a row says f64.
+- `chbevl(t, C)` evaluates the Chebyshev series `C` at `t` by the Clenshaw recurrence, as ATen's `chbevl` does.
 - `P(t) / Q(t)` is a ratio of the kernel's polynomials, each evaluated by Horner's rule.
+
+### Bessel functions of the first kind
+
+| op                                         | definition                                             | StableHLO                                                                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `i0`, `special_modified_bessel_i0`         | ATen kernel `calc_i0`, `modified_bessel_i0_forward`    | `exp(a) * chbevl(a / 2 - 2, A)` for `a = abs(x) <= 8`, else `exp(a) * chbevl(32 / a - 2, B) / sqrt(a)`                                               |
+| `special_i0e`                              | ATen kernel `calc_i0e`                                 | as `i0`, without the factor `exp(a)`                                                                                                                 |
+| `special_i1`, `special_modified_bessel_i1` | ATen kernel, CUDA's `i1`, `modified_bessel_i1_forward` | `exp(a) * a * chbevl(a / 2 - 2, A)` for `a <= 8`, else `exp(a) * chbevl(32 / a - 2, B) / sqrt(a)`; negated for `x < 0`                               |
+| `special_bessel_j0`                        | ATen kernel `bessel_j0_forward`                        | of `abs(x)`: `1 - x^2 / 4` below `1e-5`, `(x^2 - r1) * (x^2 - r2) * P(x^2) / Q(x^2)` up to 5, else the asymptotic form                               |
+| `special_bessel_j1`                        | ATen kernel `bessel_j1_forward`                        | `x * (x^2 - r1) * (x^2 - r2) * P(x^2) / Q(x^2)` up to 5, else the asymptotic form at `x - 3 pi / 4`; `-j1(-x)` for `x < 0`                           |
+| `j0`, `j1` asymptotic form                 | ATen kernel `bessel_j0_forward`, `bessel_j1_forward`   | `(P * cos(x - pi / 4) - Q * sin(x - pi / 4)) * sqrt(2 / pi) / sqrt(x)`, with `P` a rational function of `25 / x^2` and `Q` another one times `5 / x` |
+| `special_spherical_bessel_j0`              | ATen kernel `spherical_bessel_j0_forward`              | `sin(x) / x`; its Taylor series up to `x^12` for `abs(x) < 0.5`; 0 at `+-inf`                                                                        |
+
+### Bessel functions of the second kind
+
+| op                                                                       | definition                                                                           | StableHLO                                                                                                                                       |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `special_bessel_y0`                                                      | ATen kernel `bessel_y0_forward`                                                      | `P(x^2) / Q(x^2) + (2 / pi) * log(x) * j0(x)` up to 5, with `-inf` at 0; beyond 5, the asymptotic form with `P * sin + Q * cos`                 |
+| `special_bessel_y1`                                                      | ATen kernel `bessel_y1_forward`                                                      | `x * P(x^2) / Q(x^2) + (2 / pi) * (j1(x) * log(x) - 1 / x)` up to 5, with `-inf` at 0 and NaN below 0; beyond 5, as `y0` at `x - 3 pi / 4`      |
+| `special_modified_bessel_k0`                                             | ATen kernel `modified_bessel_k0_forward`                                             | `chbevl(x^2 - 2, A) - log(x / 2) * i0(x)` up to 2, with the log term and the difference in f64; else `exp(-x) * chbevl(8 / x - 2, B) / sqrt(x)` |
+| `special_modified_bessel_k1`                                             | ATen kernel `modified_bessel_k1_forward`                                             | `log(x / 2) * i1(x) + chbevl(x^2 - 2, A) / x` up to 2, else `exp(-x) * chbevl(8 / x - 2, B) / sqrt(x)`                                          |
+| `special_scaled_modified_bessel_k0`, `special_scaled_modified_bessel_k1` | ATen kernel `scaled_modified_bessel_k0_forward`, `scaled_modified_bessel_k1_forward` | the `k0` and `k1` forms times `exp(x)`, with the log term in the computation dtype rather than f64                                              |
+| `k0`, `k1` edge cases                                                    | ATen kernel `modified_bessel_k0_forward`, `modified_bessel_k1_forward`               | inf at `x = 0`, NaN for `x < 0`                                                                                                                 |
 
 ### Error and incomplete gamma functions
 
