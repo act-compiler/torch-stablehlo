@@ -6,4 +6,4 @@ A wrapper op's subgraph is inlined.
 Each subgraph is lowered by `graph.call`, which threads the RNG state through it.
 """
 
-from . import branch, inline, loop, scan  # noqa: F401
+from . import associative_scan, branch, inline, loop, scan  # noqa: F401
