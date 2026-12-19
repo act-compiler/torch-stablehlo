@@ -1,7 +1,8 @@
 """The consumer pass for collectives: each collective that XLA CPU rejects, as an all-gather.
 
-The harness runs it after `bounded_dynamism`, once every size is static. A bitwise `all_reduce`
-is rewritten to combine the gathered blocks in replica order.
+The harness runs it after `bounded_dynamism`, once every size is static. A `collective_broadcast`
+is rewritten to select the block of each group's first replica, the broadcast source. A bitwise
+`all_reduce` is rewritten to combine the gathered blocks in replica order.
 """
 
 from jaxlib.mlir import ir
@@ -17,7 +18,7 @@ def run(module):
         found = []
 
         def visit(op):
-            if computation(op) in BITWISE:
+            if op.name == 'stablehlo.collective_broadcast' or computation(op) in BITWISE:
                 found.append(op)
             return ir.WalkResult.ADVANCE
 
@@ -38,7 +39,8 @@ def computation(op):
 
 
 def rewritten(op):
-    """Collective `op` as an all-gather of each replica's block, then the combined blocks."""
+    """Collective `op` as an all-gather of each replica's block, then the source's block or the
+    combined blocks."""
     x, groups = op.operands[0], op.attributes['replica_groups']
     type_ = ir.RankedTensorType(x.type)
     sizes, elem = list(type_.shape), type_.element_type
@@ -53,6 +55,8 @@ def rewritten(op):
         part = shlo.SliceOp(blocks, [i] + [0] * len(sizes), ends, [1] * len(ends)).result
         return shlo.ReshapeOp(type_, part).result
 
+    if op.name == 'stablehlo.collective_broadcast':
+        return block(0)
     out = block(0)
     for i in range(1, count):
         out = BITWISE[computation(op)](out, block(i)).result
