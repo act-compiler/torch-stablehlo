@@ -1,4 +1,4 @@
-"""Stub custom ops: a schema, a fake kernel, and a CUDA kernel that raises."""
+"""Stub custom ops: an upstream schema, a fake kernel, and a CUDA kernel that raises."""
 
 import torch
 
