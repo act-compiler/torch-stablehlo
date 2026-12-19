@@ -1,4 +1,4 @@
-"""Factories: ranges, `linspace`, `logspace`, fills, triangle indices, and `resize`."""
+"""Factories: ranges, windows, `linspace`, `logspace`, fills, triangle indices, and `resize`."""
 
 import torch
 
@@ -21,6 +21,17 @@ CASES = [
         lambda d: torch.ops.aten.range.default(1, 6, dtype=d),
         (torch.float16, torch.int64),
     ),
+    factory('bartlett', lambda d: (torch.bartlett_window(8, dtype=d), torch.bartlett_window(1))),
+    factory('bartlett_symmetric', lambda d: torch.bartlett_window(7, False, dtype=d)),
+    factory('blackman', lambda d: torch.blackman_window(8, dtype=d)),
+    factory('blackman_symmetric', lambda d: torch.blackman_window(7, False, dtype=d)),
+    factory('hamming', lambda d: torch.hamming_window(8, dtype=d)),
+    factory('hamming_symmetric', lambda d: torch.hamming_window(7, False, dtype=d)),
+    factory('hamming_alpha', lambda d: torch.hamming_window(8, True, 0.5, dtype=d)),
+    factory('hamming_alpha_beta', lambda d: torch.hamming_window(7, False, 0.5, 0.4, dtype=d)),
+    factory('kaiser', lambda d: torch.kaiser_window(8, dtype=d), (torch.float16,)),
+    factory('kaiser_symmetric', lambda d: torch.kaiser_window(7, False, dtype=d)),
+    factory('kaiser_beta', lambda d: torch.kaiser_window(7, False, 5.0, dtype=d)),
     factory(
         'logspace_complex',
         lambda d: torch.logspace(1 + 1j, 2 - 0.5j, 5, 2.0, dtype=d),
