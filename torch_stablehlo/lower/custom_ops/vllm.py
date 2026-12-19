@@ -13,14 +13,18 @@ from . import Decomposition
 RELEASE = 'vLLM v0.35.0'
 
 
-def rms_norm(result, input, weight, epsilon):
+def norm(name, result, input, weight, epsilon):
     """Write `aten.rms_norm` of `input` into `result`. Raise for a weight of more than one dim."""
     if weight is not None and weight.dim() > 1:
         raise NotImplementedError(
-            f'_C::rms_norm with a {weight.dim()}-D weight is not supported: aten.rms_norm over '
-            'the last dim takes a 1-D weight.'
+            f'{name} with a {weight.dim()}-D weight is not supported: aten.rms_norm over the '
+            'last dim takes a 1-D weight.'
         )
     result.copy_(torch.rms_norm(input, [input.shape[-1]], weight, epsilon))
+
+
+def rms_norm(result, input, weight, epsilon):
+    norm('_C::rms_norm', result, input, weight, epsilon)
 
 
 def fused_add_rms_norm(input, residual, weight, epsilon):
@@ -83,20 +87,26 @@ def rotary_embedding(
         x.copy_(rotated)
 
 
-# RMSNorm's formula
-RMS = 'aten.rms_norm(x, [x.size(-1)], weight, epsilon)'
+# RMSNorm's formula, by the name of its epsilon argument
+RMS = 'aten.rms_norm(x, [x.size(-1)], weight, {})'
+# Rotary embedding's formula, by its first rotated element and a trailing note
+ROTARY = (
+    'each query and key head rotated from element {} on by cos_sin_cache[positions], '
+    'cos then sin{}: x * cos - y * sin, y * cos + x * sin, with x and y the halves if is_neox, '
+    'else the even and odd elements'
+)
 DECOMPOSITIONS = {
     '_C::rms_norm': Decomposition(
         '_C::rms_norm(Tensor! result, Tensor input, Tensor? weight, float epsilon) -> ()',
         RELEASE,
-        f'result <- {RMS} with x = input',
+        f'result <- {RMS.format("epsilon")} with x = input',
         rms_norm,
     ),
     '_C::fused_add_rms_norm': Decomposition(
         '_C::fused_add_rms_norm(Tensor! input, Tensor! residual, Tensor? weight, '
         'float epsilon) -> ()',
         RELEASE,
-        f'x = input + residual, residual <- x, input <- {RMS}',
+        f'x = input + residual, residual <- x, input <- {RMS.format("epsilon")}',
         fused_add_rms_norm,
     ),
     **{
@@ -112,9 +122,7 @@ DECOMPOSITIONS = {
         '_C::rotary_embedding(Tensor positions, Tensor! query, Tensor!? key, int head_size, '
         'Tensor cos_sin_cache, bool is_neox, int rope_dim_offset=0, bool inverse=False) -> ()',
         RELEASE,
-        'each query and key head rotated from element rope_dim_offset on by '
-        'cos_sin_cache[positions], cos then sin, sin negated if inverse: x * cos - y * sin, '
-        'y * cos + x * sin, with x and y the halves if is_neox, else the even and odd elements',
+        ROTARY.format('rope_dim_offset', ', sin negated if inverse'),
         rotary_embedding,
     ),
 }
