@@ -41,7 +41,9 @@ class Ops:
     neg, abs, exp, log, sqrt = (
         unary(op) for op in (shlo.NegOp, shlo.AbsOp, shlo.ExpOp, shlo.LogOp, shlo.SqrtOp)
     )
-    log1p, expm1 = unary(shlo.Log1pOp), unary(shlo.Expm1Op)
+    sin, cos, log1p, expm1 = (
+        unary(op) for op in (shlo.SineOp, shlo.CosineOp, shlo.Log1pOp, shlo.Expm1Op)
+    )
     lgamma, erfc = unary(chlo.LgammaOp), unary(chlo.ErfcOp)
 
     def cmp(self, a, direction, b):
@@ -72,6 +74,15 @@ class Ops:
         for c in cs[1:]:
             r = self.add(self.mul(r, x), c)
         return r
+
+    def chbevl(self, x, cs):
+        """The Chebyshev series `cs` at `x`, by Clenshaw's recurrence as in Cephes `chbevl`."""
+        b0, b1, b2 = self.v(cs[0]), None, None
+        for c in cs[1:]:
+            b2, b1 = b1, b0
+            t = self.mul(x, b1) if b2 is None else self.sub(self.mul(x, b1), b2)
+            b0 = self.add(t, c)
+        return self.mul(0.5, self.sub(b0, b2))
 
 
 def both(*cs):
