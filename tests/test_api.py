@@ -150,3 +150,7 @@ def test_effect_raises():
 
     with pytest.raises(NotImplementedError, match='aten._print'):
         exported(Fn(printed), (torch.rand(4, 4),))
+
+
+def test_data_dependent_size():
+    run_on_device(Fn(lambda a: torch.nonzero(a > 0)), (torch.randn(4, 6),))

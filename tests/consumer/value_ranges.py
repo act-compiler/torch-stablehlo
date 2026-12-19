@@ -105,7 +105,7 @@ def derived(value, spans):
         return union([span(a, spans) for a in args[UNIONS[name]]])
     if name in ARITHMETIC:
         return ARITHMETIC[name](*(span(a, spans) for a in args))
-    if name == 'stablehlo.reduce' and len(args) == 2:
+    if name in ('stablehlo.reduce', 'stablehlo.reduce_window') and len(args) == 2:
         return reduced(op, spans)
     # A compare is 0 or 1 by `span`, as PyTorch's `lt` is.
     return UNKNOWN
@@ -181,19 +181,24 @@ ARITHMETIC = {
 
 
 def reduced(op, spans):
-    """The range of a one-operand reduce by add, maximum or minimum.
+    """The range of a one-operand reduce or reduce_window by add, maximum or minimum.
 
-    It combines the init with `low` to `high` terms of the operand.
+    It combines the init with `low` to `high` terms of the operand, with a window's padding terms
+    counted as the init.
     """
     body = list(op.regions[0].blocks[0].operations)
     step = body[0].operation.name if len(body) == 2 else None
     operand, start = op.operands
     x, init = span(operand, spans), span(start, spans)
-    dims = list(ir.DenseI64ArrayAttr(op.attributes['dimensions']))
-    sizes = [extent(operand, d) for d in dims]
-    fixed = [shape(operand)[d] for d in dims]
-    low = 0 if DYNAMIC in fixed else math.prod(fixed)
-    high = 0 if 0 in sizes else math.prod(sizes)
+    if op.name == 'stablehlo.reduce':
+        dims = list(ir.DenseI64ArrayAttr(op.attributes['dimensions']))
+        sizes = [extent(operand, d) for d in dims]
+        fixed = [shape(operand)[d] for d in dims]
+        low = 0 if DYNAMIC in fixed else math.prod(fixed)
+        high = 0 if 0 in sizes else math.prod(sizes)
+    else:
+        x = union([x, init])
+        low = high = math.prod(ir.DenseI64ArrayAttr(op.attributes['window_dimensions']))
     if step == 'stablehlo.add':
         least = min(times(low, x[0]), times(high, x[0]))
         most = max(times(low, x[1]), times(high, x[1]))
