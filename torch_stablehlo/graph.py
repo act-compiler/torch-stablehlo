@@ -6,6 +6,7 @@ them at the insertion point and threads the RNG state through the random ops.
 
 import torch
 from torch._guards import detect_fake_mode
+from torch._higher_order_ops.triton_kernel_wrap import kernel_side_table
 from torch.fx.experimental.symbolic_shapes import CallMethodKey, ConvertIntKey
 from torch.utils._pytree import SequenceKey, tree_leaves
 
@@ -18,6 +19,11 @@ from .sizes import F64, SYMBOLIC
 FUNCTIONALIZED = (
     torch.ops.higher_order.auto_functionalized,
     torch.ops.higher_order.auto_functionalized_v2,
+)
+# Wrappers of a Triton kernel launch, whose semantics only the kernel defines
+TRITON = (
+    torch.ops.higher_order.triton_kernel_wrapper_functional,
+    torch.ops.higher_order.triton_kernel_wrapper_mutation,
 )
 
 
@@ -97,6 +103,16 @@ def unlowered(nodes):
         if node.target in FUNCTIONALIZED:
             # A functionalized mutable op, named by that op
             found.append((node, named(node.args[0])))
+        elif node.target in TRITON:
+            fn = kernel_side_table.get_kernel(node.kwargs['kernel_idx'])
+            # An autotuner or JIT function wraps the Python function.
+            while hasattr(fn, 'fn'):
+                fn = fn.fn
+            what = (
+                f'Triton kernel {fn.__module__}.{fn.__qualname__} (wrap it as a '
+                'torch.library.triton_op and register its decomposition)'
+            )
+            found.append((node, what))
         elif node.target not in lower.LOWER:
             found.append((node, named(node.target)))
         for m in subgraphs(node):
