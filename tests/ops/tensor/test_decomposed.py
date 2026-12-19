@@ -17,6 +17,19 @@ CASES = [
         inputs((3,), (2, 4), (4, 3)),
         (torch.float16,),
     ),
+    # An input and its channel weight, bias, mean, and variance
+    Case(
+        'batch_norm_no_update',
+        lambda x, w, b, m, v: torch.ops.aten._batch_norm_no_update(x, w, b, m, v, 0.1, 1e-5),
+        lambda d: (
+            *inputs((2, 3, 4))(d),
+            torch.ones(3, dtype=d),
+            torch.zeros(3, dtype=d),
+            torch.zeros(3, dtype=d),
+            torch.ones(3, dtype=d),
+        ),
+        F32,
+    ),
 ]
 
 

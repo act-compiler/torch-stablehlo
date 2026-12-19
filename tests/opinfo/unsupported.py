@@ -80,8 +80,6 @@ JITERATOR = {
 }
 # The exporter raises NotImplementedError naming what it lacks.
 EXPORTER = {
-    '_batch_norm_with_update': (NI, 'an op with no lowering'),
-    '_native_batch_norm_legit': (NI, 'an op with no lowering'),
     '_upsample_bilinear2d_aa': (NI, 'an op with no lowering'),
     'auto_functionalize.simple': (NI, 'a mutating custom op with no lowering and no decomposition'),
     'bernoulli': (NI, 'an op with no lowering'),
@@ -167,9 +165,6 @@ EXPORTER = {
     'matrix_exp': (NI, 'an op with no lowering'),
     'max_pool2d_with_indices_backward': (NI, 'an op with no lowering'),
     'multinomial': (NI, 'an op with no lowering'),
-    'native_batch_norm': (NI, 'an op with no lowering'),
-    'native_group_norm': (NI, 'an op with no lowering'),
-    'native_layer_norm': (NI, 'an op with no lowering'),
     'nn.functional.adaptive_avg_pool1d': (NI, 'an op with no lowering'),
     'nn.functional.adaptive_avg_pool2d': (NI, 'an op with no lowering'),
     'nn.functional.adaptive_avg_pool3d': (NI, 'an op with no lowering'),
@@ -180,8 +175,6 @@ EXPORTER = {
     'nn.functional.avg_pool1d': (NI, 'an op with no lowering'),
     'nn.functional.avg_pool2d': (NI, 'an op with no lowering'),
     'nn.functional.avg_pool3d': (NI, 'an op with no lowering'),
-    'nn.functional.batch_norm': (NI, 'an op with no lowering'),
-    'nn.functional.batch_norm.without_cudnn': (NI, 'an op with no lowering'),
     'nn.functional.conv1d': (NI, 'an op with no lowering'),
     'nn.functional.conv2d': (NI, 'an op with no lowering'),
     'nn.functional.conv3d': (NI, 'an op with no lowering'),
@@ -197,11 +190,8 @@ EXPORTER = {
     'nn.functional.fractional_max_pool2d': (NI, 'an op with no lowering'),
     'nn.functional.fractional_max_pool3d': (NI, 'an op with no lowering'),
     'nn.functional.grid_sample': (NI, 'an op with no lowering'),
-    'nn.functional.group_norm': (NI, 'an op with no lowering'),
-    'nn.functional.instance_norm': (NI, 'an op with no lowering'),
     'nn.functional.interpolate.area': (NI, 'an op with no lowering'),
     'nn.functional.interpolate.bilinear': (NI, 'an op with no lowering'),
-    'nn.functional.layer_norm': (NI, 'an op with no lowering'),
     'nn.functional.linear_cross_entropy.chunked': (
         NI,
         'a torch_nn custom op with no lowering and no decomposition',
