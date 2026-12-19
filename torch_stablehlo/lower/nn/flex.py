@@ -7,6 +7,7 @@ not read.
 
 import torch
 from torch._higher_order_ops.flex_attention import math_attention, sdpa_dense_backward
+from torch._library.custom_ops import _maybe_get_opdef
 
 from ... import graph
 from .. import lowers
@@ -40,3 +41,9 @@ def flex_attention_backward(B, node, *args):
         return sdpa_dense_backward(*tensors, score, joint, (mask,), *extra)
 
     return lower_fun_opmath(B, node, dense, (tensors, tuple(score_args), tuple(mask_args)))
+
+
+@lowers('flex_lib::zeros_and_scatter')
+def captured_gradient(B, node, shape, indices, vals):
+    """A captured buffer's gradient: `vals` added into zeros at `indices`, as the op defines it."""
+    return lower_fun(B, node, _maybe_get_opdef(node.target)._init_fn, (shape, indices, vals))
