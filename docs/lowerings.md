@@ -760,13 +760,17 @@ Module: `torch_stablehlo.lower.collective`, with the submodules `reduce` and `mo
 - A reduce op is `sum`, `avg`, `product`, `min`, `max`, `band`, `bor`, or `bxor`, computed in the input dtype.
   - `avg` is the sum divided by `W`, truncated for integers.
 - A `_coalesced` op is one collective per tensor.
-- `torch.distributed.all_reduce` needs no row: export captures it as its functional op and a `copy`.
+- `torch.distributed.all_reduce` and the other in-place c10d calls need no row: export captures each as its functional op and a `copy`.
 
-| op                                                                                                                                 | StableHLO                                     |
-| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `_c10d_functional.all_reduce`, `all_reduce_coalesced`                                                                              | `all_reduce` by the reduce op                 |
-| `_c10d_functional.reduce_scatter_tensor`, `reduce_scatter_tensor_coalesced`, and `_c10d_functional_autograd.reduce_scatter_tensor` | `reduce_scatter` along dim 0 by the reduce op |
-| `_c10d_functional.wait_tensor`                                                                                                     | its input                                     |
+| op                                                                                                                                    | StableHLO                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `_c10d_functional.all_reduce`, `all_reduce_coalesced`                                                                                 | `all_reduce` by the reduce op                                             |
+| `_c10d_functional.reduce_scatter_tensor`, `reduce_scatter_tensor_coalesced`, and `_c10d_functional_autograd.reduce_scatter_tensor`    | `reduce_scatter` along dim 0 by the reduce op                             |
+| `_c10d_functional.all_gather_into_tensor`, `all_gather_into_tensor_coalesced`, and `_c10d_functional_autograd.all_gather_into_tensor` | `all_gather` along dim 0, with a 0-dim input reshaped to `[1]`            |
+| `_c10d_functional.all_to_all_single`, `_c10d_functional_autograd.all_to_all_single`                                                   | `all_to_all` along dim 0 in `W` equal blocks                              |
+| `_dtensor.shard_dim_alltoall`                                                                                                         | `all_to_all`, split along `shard_dim` and concatenated along `gather_dim` |
+| `_c10d_functional.broadcast`                                                                                                          | `collective_broadcast`, with its group reordered to start at `src`        |
+| `_c10d_functional.wait_tensor`                                                                                                        | its input                                                                 |
 
 ## Higher-order ops
 
