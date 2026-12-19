@@ -17,6 +17,7 @@ def given(shape, *rest):
 
 CASES = [
     Case('index_select', lambda x, i: x.index_select(0, i), given((4, 3), none(0)), F32),
+    Case('put', lambda x, i, v: x.put(i, v), given((3, 5), none(0), randn(0)), F32),
 ]
 
 

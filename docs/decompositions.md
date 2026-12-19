@@ -134,9 +134,10 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Padding
 
-| op                    | decomposes to      |
-| --------------------- | ------------------ |
-| `pad`, mode `reflect` | `reflection_pad1d` |
+| op                     | decomposes to                                        |
+| ---------------------- | ---------------------------------------------------- |
+| `pad`, mode `reflect`  | `reflection_pad1d`                                   |
+| `pad`, mode `circular` | `copy`, `new_empty`, `slice.Tensor`, `slice_scatter` |
 
 ## Others
 

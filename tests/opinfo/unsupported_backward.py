@@ -64,7 +64,6 @@ UNSUPPORTED = (
                 'dist',
                 'fft.fft',
                 'fft.ifft',
-                'gather',
                 'grid_sampler_2d',
                 'grid_sampler_3d',
                 'i0',
@@ -119,10 +118,8 @@ UNSUPPORTED = (
                 'masked_scatter',
                 'masked_select',
                 'matrix_exp',
-                'max.reduction_with_dim',
                 'max_pool2d_with_indices_backward',
                 'median',
-                'min.reduction_with_dim',
                 'mode',
                 'msort',
                 'nanmedian',
@@ -181,9 +178,6 @@ UNSUPPORTED = (
                 'nn.functional.max_unpool3d',
                 'nn.functional.max_unpool3d.grad',
                 'nn.functional.multi_head_attention_forward',
-                'nn.functional.multi_margin_loss',
-                'nn.functional.multilabel_margin_loss',
-                'nn.functional.nll_loss',
                 'nn.functional.pad.reflect',
                 'nn.functional.pad.replicate',
                 'nn.functional.pad.replicate_negative',
@@ -202,14 +196,6 @@ UNSUPPORTED = (
                 'prod',
                 'put',
                 'quantile',
-                'scatter',
-                'scatter_add',
-                'scatter_reduce.amax',
-                'scatter_reduce.amin',
-                'scatter_reduce.mean',
-                'scatter_reduce.prod',
-                'scatter_reduce.sum',
-                'slice_scatter',
                 'softmax',
                 'softmax.with_dtype',
                 'sort',
@@ -224,7 +210,6 @@ UNSUPPORTED = (
                 'std_mean',
                 'std_mean.unbiased',
                 'take',
-                'take_along_dim',
                 'to_sparse',
                 'topk',
                 'torch.ops.aten._efficient_attention_forward',
@@ -314,14 +299,6 @@ JOINT = {
         (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
         (RuntimeError, COMPLEX_SLICE, C64),
     ],
-    'diff': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
-    'dsplit': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
     'fft.fft2': [(RuntimeError, COMPLEX_SLICE)],
     'fft.fftn': [(RuntimeError, COMPLEX_SLICE)],
     'fft.hfft': [(RuntimeError, COMPLEX_SLICE)],
@@ -339,14 +316,6 @@ JOINT = {
     'fft.rfft2': [(RuntimeError, COMPLEX_SLICE)],
     'fft.rfftn': [(RuntimeError, COMPLEX_SLICE)],
     'flex_attention.simple': [(NI, 'an op with no lowering')],
-    'gradient': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
-    'hsplit': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
     'istft': [(RuntimeError, COMPLEX_SLICE)],
     'linalg.cholesky': [(IndexError, 'PyTorch: makes no joint graph over an effect token')],
     'linalg.eig': [(ValueError, 'PyTorch: makes no joint graph over an effect token')],
@@ -360,25 +329,9 @@ JOINT = {
     'linalg.solve': [(IndexError, 'PyTorch: makes no joint graph over an effect token')],
     'linalg.tensorinv': [(IndexError, 'PyTorch: makes no joint graph over an effect token')],
     'linalg.tensorsolve': [(IndexError, 'PyTorch: makes no joint graph over an effect token')],
-    'narrow': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
-    'narrow_copy': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
     'nn.functional.linear_cross_entropy.chunked_none': [(NI, 'an op with no lowering')],
-    'nn.functional.pad.circular': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
     'ormqr': [
         (NI, 'an op with no lowering', F32),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
-    'slice': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
         (RuntimeError, COMPLEX_SLICE, C64),
     ],
     'stft': [
@@ -386,26 +339,17 @@ JOINT = {
         (NI, 'an op with no lowering', C64),
     ],
     'tensor_split': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
-    'trapezoid': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
-    'trapz': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
-    'vsplit': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
+        (GuardOnDataDependentSymNode, 'torch.export: a data-dependent section count', F32),
+        (
+            AssertionError,
+            'XLA CPU: a bf16 dynamic_update_slice with a dynamic update returns the wrong size',
+            BF16,
+        ),
         (RuntimeError, COMPLEX_SLICE, C64),
     ],
 }
 STEP = {
     'cumulative_trapezoid': [(NI, 'an op with no lowering')],
-    'diff': [(NI, 'an op with no lowering')],
-    'dsplit': [(NI, 'an op with no lowering')],
     'fft.fft2': [(NI, 'an op with no lowering')],
     'fft.fftn': [(NI, 'an op with no lowering')],
     'fft.hfft': [(NI, 'an op with no lowering')],
@@ -425,8 +369,6 @@ STEP = {
     'flex_attention.simple': [
         (AssertionError, 'PyTorch: make_fx rejects the tensors that its mask function captures')
     ],
-    'gradient': [(NI, 'an op with no lowering')],
-    'hsplit': [(NI, 'an op with no lowering')],
     'istft': [(DataDependentOutputException, 'PyTorch: a data-dependent equal()')],
     'linalg.cholesky': [(NI, 'an op with no lowering')],
     'linalg.eig': [(NI, 'an op with no lowering')],
@@ -437,8 +379,6 @@ STEP = {
     'linalg.solve': [(NI, 'an op with no lowering')],
     'linalg.tensorinv': [(NI, 'an op with no lowering')],
     'linalg.tensorsolve': [(NI, 'an op with no lowering')],
-    'narrow': [(NI, 'an op with no lowering')],
-    'narrow_copy': [(NI, 'an op with no lowering')],
     'nn.functional.hardshrink': [(NI, 'an op with no lowering')],
     'nn.functional.linear_cross_entropy.chunked_none': [
         (
@@ -446,17 +386,14 @@ STEP = {
             'PyTorch: its custom op writes an out= argument, which does not support autograd',
         )
     ],
-    'nn.functional.pad.circular': [(NI, 'an op with no lowering')],
+    'nn.functional.multi_margin_loss': [(NI, 'an op with no lowering')],
+    'nn.functional.multilabel_margin_loss': [(NI, 'an op with no lowering')],
     'nn.functional.softshrink': [(NI, 'an op with no lowering')],
     'ormqr': [(NI, 'an op with no lowering')],
-    'slice': [(NI, 'an op with no lowering')],
     'stft': [(NI, 'an op with no lowering')],
     'tensor_split': [
         (RuntimeError, 'PyTorch: make_fx cannot trace data-dependent section indices')
     ],
-    'trapezoid': [(NI, 'an op with no lowering')],
-    'trapz': [(NI, 'an op with no lowering')],
-    'vsplit': [(NI, 'an op with no lowering')],
 }
 # Failures on CUDA only
 if DEVICE == 'cuda':
