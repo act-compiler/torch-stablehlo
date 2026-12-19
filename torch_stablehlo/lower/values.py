@@ -4,6 +4,16 @@ from ..builder import dtype_of, region, shlo, static, tensor_type
 from ..dtypes import I64
 
 
+def require_static(B, sizes):
+    """`sizes`, raising if any is dynamic: the node's lowering needs a static shape."""
+    if not static(sizes):
+        raise NotImplementedError(
+            f'{B.node.target} with a dynamic dimension is not supported: its lowering needs a '
+            'static shape. Export with static shapes.'
+        )
+    return sizes
+
+
 def iota(B, sizes, dim):
     """i64 indices along `dim` of shape `sizes`, by `dynamic_iota` if a dimension is dynamic."""
     if static(sizes):

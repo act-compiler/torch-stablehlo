@@ -85,7 +85,6 @@ EXPORTER = {
     '_upsample_bilinear2d_aa': (NI, 'an op with no lowering'),
     'auto_functionalize.simple': (NI, 'a mutating custom op with no lowering and no decomposition'),
     'bernoulli': (NI, 'an op with no lowering'),
-    'bincount': (NI, 'an op with no lowering'),
     'cauchy': (NI, 'an op with no lowering'),
     'cdist': (NI, 'an op with no lowering'),
     'cholesky_inverse': (NI, 'an op with no lowering'),
@@ -117,9 +116,6 @@ EXPORTER = {
     'geqrf': (NI, 'an op with no lowering'),
     'grid_sampler_2d': (NI, 'an op with no lowering'),
     'grid_sampler_3d': (NI, 'an op with no lowering'),
-    'histc': (NI, 'an op with no lowering'),
-    'histogram': (NI, 'an op with no lowering'),
-    'histogramdd': (NI, 'an op with no lowering'),
     'i0': (NI, 'an op with no lowering'),
     'igamma': (NI, 'an op with no lowering'),
     'igammac': (NI, 'an op with no lowering'),
@@ -303,6 +299,10 @@ EXPORTER = {
         'an op with no lowering, and torch.export rejects an integer carry',
     ),
 }
+# `bounded_dynamism` finds no bound for a dimension.
+CONSUMER = {
+    'bincount': (NI, 'bounded_dynamism: no bound for a data-dependent size'),
+}
 # OpInfo's own samples raise before any export.
 SAMPLES = {
     'register_hook.simple': (
@@ -311,4 +311,4 @@ SAMPLES = {
         EXACT,
     ),
 }
-UNSUPPORTED = EXPORT | JITERATOR | EXPORTER | SAMPLES
+UNSUPPORTED = EXPORT | JITERATOR | EXPORTER | CONSUMER | SAMPLES

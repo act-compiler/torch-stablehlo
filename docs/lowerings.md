@@ -149,7 +149,7 @@ Module: `torch_stablehlo.lower.elementwise`.
 
 ## Reductions
 
-Module: `torch_stablehlo.lower.reduce`, with the submodules `reduction`, `statistics`, `order`, and `scan`.
+Module: `torch_stablehlo.lower.reduce`, with the submodules `reduction`, `statistics`, `histogram`, `order`, and `scan`.
 
 - `var` and `std` of a complex input sum the moments of the real and imaginary parts, as ATen's `std_var_out` does.
 
@@ -169,12 +169,19 @@ Module: `torch_stablehlo.lower.reduce`, with the submodules `reduction`, `statis
 | `hash_tensor`                | ATen kernel                | `reduce` by `xor` of the bits as ui64: floats through f64, signed integers sign-extended to 64 bits, and unsigned integers and bool zero-extended |
 | `_aminmax`, `_aminmax.dim`   | ATen kernel `aminmax`      | `(amin, amax)`: `reduce` by `minimum` and `maximum` over `dim`, or over every dim when none is given                                              |
 
-### Moments
+### Moments and histograms
 
-| op                                           | definition                         | StableHLO                                                                                                |
-| -------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `var.correction`, `std.correction`           | `torch._refs.var`, `std`           | in f32: `mean = sum(x) / n`, then `sum((x - mean)^2) / max(n - correction, 0)`, and its `sqrt` for `std` |
-| `var_mean.correction`, `std_mean.correction` | `torch._refs.var_mean`, `std_mean` | as `var` and `std`, also returning `mean`                                                                |
+| op                                                       | definition                                 | StableHLO                                                                                                                             |
+| -------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `var.correction`, `std.correction`                       | `torch._refs.var`, `std`                   | in f32: `mean = sum(x) / n`, then `sum((x - mean)^2) / max(n - correction, 0)`, and its `sqrt` for `std`                              |
+| `var_mean.correction`, `std_mean.correction`             | `torch._refs.var_mean`, `std_mean`         | as `var` and `std`, also returning `mean`                                                                                             |
+| `histc`                                                  | ATen kernel                                | counts in the result dtype, with bins computed in f32: `(x - min) * bins / (max - min)` truncated, with the top edge in the last bin  |
+| `histc` bounds                                           | ATen kernel `histc_select_outer_bin_edges` | values outside `[min, max]` and NaN fall in no bin; equal bounds take `x`'s min and max, widened by 1 if those are equal too          |
+| `bincount`                                               | ATen kernel                                | `max(max(x) + 1, minlength)` bins, a dynamic dimension, counted by a `scatter` adding 1 or the weight                                 |
+| `histogram.bin_ct`, `_histogramdd_bin_edges`             | ATen kernel                                | edges `linspace(lo, hi, bins + 1)` in f32, from `range` or from the min and max, with equal ends widened by 0.5                       |
+| `histogram.bins_tensor`, `_histogramdd_from_bin_tensors` | ATen kernel                                | each element's bin is the last edge at or below it, with the top edge in the last bin, and values outside the edges and NaN in no bin |
+| `_histogramdd_from_bin_cts`                              | ATen kernel                                | the edges above, then the bins above                                                                                                  |
+| histogram weights                                        | ATen kernel `histogramdd_out`              | a `scatter` adding the weights in f32; `density` divides by the total and by each bin's width                                         |
 
 ### Order statistics and scans
 

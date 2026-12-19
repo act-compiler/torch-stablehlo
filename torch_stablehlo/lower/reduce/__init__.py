@@ -1,3 +1,3 @@
-"""Reductions and scans over dims, order statistics, and moments."""
+"""Reductions and scans over dims, order statistics, moments, and histograms."""
 
-from . import order, reduction, scan, statistics  # noqa: F401
+from . import histogram, order, reduction, scan, statistics  # noqa: F401
