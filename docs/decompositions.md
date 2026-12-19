@@ -15,7 +15,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 - An entry also applies to an op that has a `CompositeImplicitAutograd` (CIA) kernel as well as a CPU or CUDA kernel, such as `silu_backward`, which `run_decompositions` would otherwise preserve.
 - Every other op is decomposed by PyTorch's own decomposition, in the dtypes that it specifies, such as `mse_loss` in f32 by `pw_cast_for_opmath`.
 - Each row below lists the ops that remain after `decompose` in a program that calls the op, leaving out `getitem` and the runtime asserts.
-- Where those ops depend on the arguments, a row lists their union over the f32 test programs of the op, as `tests/mlir-hashes-cpu.tsv` records them.
+- Where those ops depend on the arguments, a row lists their union over the f32 test programs of the op, as `tests/mlir-hashes-amd64.tsv` records them.
 - The default table also holds the in-place, `out=`, and backward overloads of many ops below.
 
 ## Contractions and convolutions

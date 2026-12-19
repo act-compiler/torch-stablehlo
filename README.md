@@ -198,21 +198,24 @@ The CI runs the first three commands on amd64 and arm64.
 ### Expected MLIR Hashes
 
 Each test records the SHA-256 of the MLIR it emits, and the ops whose lowerings it ran.
-`tests/mlir-hashes-cpu.tsv` holds the expected line of each test, and `tests/mlir-hashes-cuda13.tsv` those of a `--gpu` run on CUDA 13.
+`tests/mlir-hashes-<arch>.tsv` holds the expected line of each test on the CPU architecture `<arch>`, `amd64` or `arm64`, and `tests/mlir-hashes-<arch>-cuda13.tsv` those of a `--gpu` run on CUDA 13.
 
+- The `amd64` and `arm64` files differ where PyTorch's builds for the two trace an ATen composite written in C++, such as `kl_div`, in different op orders.
+  - C++ leaves the evaluation order of an expression's operands unspecified, so each build's compiler picks its own.
 - A run fails if a test that ran has a different line, or no expected line.
   - A test with an expected line that did not run is not a failure: a CPU-only PyTorch build collects fewer OpInfo tests, and a run may select a subset.
-- Each run writes its own record to `out/mlir-hashes-cpu.tsv`, or `out/mlir-hashes-cuda<major>.tsv` under `--gpu`, and prints up to 20 changed or new test ids.
-- The expected files are recorded on arm64.
+- Each run writes its own record to `out/mlir-hashes-<arch>.tsv`, or `out/mlir-hashes-<arch>-cuda<major>.tsv` under `--gpu`, and prints up to 20 changed or new test ids.
 
 To accept a change in the emitted MLIR, run every test with `--accept-hashes`, which passes the session despite differences.
 Then copy the record over the expected file, and review the diff:
 
 ```bash
 python -m pytest -n auto --dist loadgroup --accept-hashes tests
-cp out/mlir-hashes-cpu.tsv tests/
-git diff tests/mlir-hashes-cpu.tsv
+cp out/mlir-hashes-*.tsv tests/
+git diff tests/
 ```
+
+- Each expected file takes the record of a run on its own architecture, under `--gpu` for a CUDA file.
 
 ## Documentation
 
