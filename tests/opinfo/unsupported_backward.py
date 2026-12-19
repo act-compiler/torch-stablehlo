@@ -43,10 +43,6 @@ UNSUPPORTED = (
                 'cholesky_inverse',
                 'cholesky_solve',
                 'cond.simple',
-                'cummax',
-                'cummin',
-                'cumprod',
-                'cumsum',
                 'dist',
                 'fft.fft',
                 'fft.ifft',
@@ -74,10 +70,8 @@ UNSUPPORTED = (
                 'linalg.solve_ex',
                 'linalg.solve_triangular',
                 'linalg.svdvals',
-                'linalg.vander',
                 'log_softmax',
                 'log_softmax.with_dtype',
-                'logcumsumexp',
                 'logdet',
                 'lu',
                 'lu_solve',
@@ -85,8 +79,6 @@ UNSUPPORTED = (
                 'map.nested',
                 'map.simple',
                 'map.triple_nested',
-                'masked.cumprod',
-                'masked.cumsum',
                 'masked.log_softmax',
                 'masked.median',
                 'masked.softmax',
@@ -150,7 +142,6 @@ UNSUPPORTED = (
                 'normal',
                 'normal.number_mean',
                 'pinverse',
-                'prod',
                 'softmax',
                 'softmax.with_dtype',
                 'special.erfcx',
@@ -251,10 +242,6 @@ UNSUPPORTED = (
 COMPLEX_SLICE = 'PyTorch: slice_scatter has no complex gradient, which its joint graph needs'
 # Joint-graph failures of ops whose step fails too, which keep the step as their method
 JOINT = {
-    'cumulative_trapezoid': [
-        (NI, 'an op with no lowering', (torch.float32, torch.bfloat16)),
-        (RuntimeError, COMPLEX_SLICE, C64),
-    ],
     'fft.fft2': [(RuntimeError, COMPLEX_SLICE)],
     'fft.fftn': [(RuntimeError, COMPLEX_SLICE)],
     'fft.hfft': [(RuntimeError, COMPLEX_SLICE)],
@@ -305,7 +292,6 @@ JOINT = {
     ],
 }
 STEP = {
-    'cumulative_trapezoid': [(NI, 'an op with no lowering')],
     'fft.fft2': [(NI, 'an op with no lowering')],
     'fft.fftn': [(NI, 'an op with no lowering')],
     'fft.hfft': [(NI, 'an op with no lowering')],

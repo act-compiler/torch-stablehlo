@@ -25,6 +25,10 @@ def mul(a, b):
     return shlo.MulOp(a, b).result
 
 
+def select(c, a, b):
+    return shlo.SelectOp(c, a, b).result
+
+
 def conj(x):
     """The complex conjugate of `x`, `re - i im`, or `x` itself when real."""
     if not dtype_of(x).is_complex:

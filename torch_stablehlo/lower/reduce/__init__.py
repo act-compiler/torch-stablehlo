@@ -1,3 +1,3 @@
-"""Reductions over dims."""
+"""Reductions and scans over dims."""
 
-from . import reduction  # noqa: F401
+from . import reduction, scan  # noqa: F401
