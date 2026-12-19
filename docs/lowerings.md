@@ -187,11 +187,15 @@ Module: `torch_stablehlo.lower.index`.
 | `slice_scatter`                          | `torch._decomp.decompositions.slice_scatter` | `dynamic_update_slice` for step 1, else a `scatter` at rows `start + i * step`; a data-dependent start, or one wrapped by a dynamic dimension, as an i64 scalar |
 | `select_scatter`                         | `torch._refs.select_scatter`                 | `dynamic_update_slice` of `src` at `index` along `dim`; a data-dependent index, or one wrapped by a dynamic dimension, as an i64 scalar                         |
 
-### Triangle indices
+### Views
 
-| op                             | definition                                 | StableHLO                                                                                                     |
-| ------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `tril_indices`, `triu_indices` | `torch._refs.tril_indices`, `triu_indices` | the reference's trapezoid and rectangle index pairs, with the trapezoid computed in f64 as the reference does |
+| op                              | definition                                 | StableHLO                                                                                                                                                                                           |
+| ------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as_strided`, `as_strided_copy` | `torch._refs.as_strided`                   | `gather` at storage positions `offset + sum(i_d * stride_d)` of the contiguous input, with the sizes, strides, and offset as i64 scalars for a dynamic dimension; an empty constant for no elements |
+| `as_strided_scatter`            | `torch._refs.as_strided_scatter`           | `scatter` of `src` at those positions                                                                                                                                                               |
+| `diagonal`, `diagonal_copy`     | `torch._refs.diagonal`                     | as `as_strided`, with the two dims replaced by one last dim whose stride is the sum of theirs                                                                                                       |
+| `diagonal_scatter`              | `torch._refs.diagonal_scatter`             | `scatter` of `src` into the diagonal's positions                                                                                                                                                    |
+| `tril_indices`, `triu_indices`  | `torch._refs.tril_indices`, `triu_indices` | the reference's trapezoid and rectangle index pairs, with the trapezoid computed in f64 as the reference does                                                                                       |
 
 ## Shapes, padding, and creation
 
