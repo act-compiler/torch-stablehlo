@@ -30,19 +30,6 @@ SPARSE = 'a sparse layout: StableHLO tensors are dense'
 # Both capture methods fail, in PyTorch or after export.
 UNSUPPORTED = (
     entries(
-        NI,
-        dict.fromkeys(
-            (
-                'map.nested',
-                'map.simple',
-                'map.triple_nested',
-                'nn.functional.linear_cross_entropy.chunked',
-                'to_sparse',
-            ),
-            'an op with no lowering',
-        ),
-    )
-    | entries(
         AssertionError,
         {
             'local_map_hop.simple': 'OpInfo: its sample requires no gradient',
@@ -85,8 +72,10 @@ UNSUPPORTED = (
                 C64,
             )
         ],
+        'nn.functional.linear_cross_entropy.chunked': [(NI, 'an op with no lowering')],
         'sparse.mm.reduce': [(None, SPARSE)],
         'sparse.sampled_addmm': [(None, SPARSE)],
+        'to_sparse': [(NI, 'an op with no lowering')],
         'torch.ops.aten._efficient_attention_forward': [
             (TypeError, 'PyTorch: the meta kernel of its backward op rejects its arguments')
         ],
