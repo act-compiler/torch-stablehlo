@@ -584,6 +584,21 @@ Module: `torch_stablehlo.lower.tensor`, with the submodules `shape`, `padding`, 
 | `logspace` (`.default`, `.Tensor_Tensor`, `.Tensor_Scalar`, `.Scalar_Tensor`)                                   | `torch._refs.logspace`                                                                                 | `base ^ x` over `linspace`'s points, both in f64, rounded once; for complex ends, in the complex counterpart of the default dtype; for an integer dtype, float ends truncated and tensor ends rounded to it |
 | `range.step`, `range`                                                                                           | ATen kernel `range_out`                                                                                | `start + step * iota` in the CPU accumulate type, rounded once: f64 for f32 and f64, f32 for bf16 and f16, and i64 for integers                                                                             |
 
+## FFT
+
+Module: `torch_stablehlo.lower.fft`, with the submodules `fft` and `freq`.
+
+| op             | definition                                | StableHLO                                                                                                            |
+| -------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `_fft_r2c`     | ATen kernel                               | `stablehlo.fft` `RFFT` of the input in the output's real dtype when `onesided`, else `FFT` of it as complex          |
+| `_fft_c2r`     | ATen kernel                               | `fft` `IRFFT` to `last_dim_size`                                                                                     |
+| `_fft_c2c`     | ATen kernel                               | `fft` `FFT`, or `IFFT` when not `forward`                                                                            |
+| FFT dims       | ATen kernel                               | the signal dims moved last and back by `transpose`, in groups of at most 3, the real transform on the last group     |
+| FFT scaling    | ATen kernel `compute_fct`                 | times 1, `1 / sqrt(n)`, or `1 / n` by `normalization`, adjusted for the `n` that an inverse `fft` already divides by |
+| FFT in f16     | assumption: complex32 upcast to complex64 | in f32 and complex64, an f16 result rounded once                                                                     |
+| `fft_fftfreq`  | ATen composite                            | `k = iota`, and `k - n` from `(n + 1) / 2` on, in the result dtype, times `1 / (n * d)`, in f32 for bf16 and f16     |
+| `fft_rfftfreq` | ATen composite                            | `iota` of `n / 2 + 1` in the result dtype, times `1 / (n * d)`, in f32 for bf16 and f16                              |
+
 ## Random ops
 
 Modules: `torch_stablehlo.lower.random.draws`, and `discrete` for `randint`, `random`, `randperm`, and `multinomial`.

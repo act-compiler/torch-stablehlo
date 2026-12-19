@@ -213,10 +213,13 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `linalg_cholesky`                     | `linalg_cholesky_ex`                                                                                                                                       |
 | `linalg_matrix_rank.atol_rtol_tensor` | `_linalg_svd`, `empty.memory_format`, `fill.Scalar`, `full`, `gt.Tensor`, `maximum`, `mul.Tensor`, `slice.Tensor`, `sum.dim_IntList`, `unsqueeze`, `zeros` |
 
-## Others
+## FFT and others
 
 | op                     | decomposes to                                                                                                     |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `fft_fft`              | `_fft_r2c`, `constant_pad_nd`                                                                                     |
+| `fft_rfft`             | `_fft_r2c`, `constant_pad_nd`                                                                                     |
+| `stft`                 | `_fft_r2c`, `reflection_pad1d`, `squeeze.dim`, `transpose.int`, `unfold`, `unsqueeze`, `view`, `view_as_real`     |
 | `bernoulli`            | `_to_copy`, `lt.Tensor`, `rand`                                                                                   |
 | `out_dtype`            | its dense definition: the op in the promoted dtype, then `_to_copy`; on CUDA an int8 `mm` into int32 as `_int_mm` |
 | `_efficientzerotensor` | `zeros`, by `decomp.EXTRA_DECOMPOSITIONS`                                                                         |
