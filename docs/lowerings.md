@@ -3,6 +3,7 @@
 This page lists the ops that `torch_stablehlo.lower.LOWER` lowers, the PyTorch definition that each lowering follows, and the StableHLO that it emits.
 
 - [Limitations](limitations.md) lists the ops whose lowering raises `NotImplementedError`, and the ops whose results follow another algorithm than PyTorch's kernels.
+- [Decompositions](decompositions.md#quantized-ops) describes the lowering of `dequantize.self`.
 
 ## Table columns
 
