@@ -314,8 +314,6 @@ EXPORTER = {
     'torch.ops.aten._scaled_dot_product_flash_attention_for_cpu': (NI, 'an op with no lowering'),
     'triangular_solve': (NI, 'an op with no lowering'),
     'uniform': (NI, 'an op with no lowering'),
-    'unique': (NI, 'an op with no lowering'),
-    'unique_consecutive': (NI, 'an op with no lowering'),
     'var': (NI, 'an op with no lowering'),
     'var.unbiased': (NI, 'an op with no lowering'),
     'var_mean': (NI, 'an op with no lowering'),

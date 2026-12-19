@@ -202,12 +202,18 @@ Module: `torch_stablehlo.lower.index`.
 
 ### Sorting and searching
 
-| op                                           | definition              | StableHLO                                                                                                                                                  |
-| -------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sort`, `sort.stable`                        | ATen kernel             | a stable `stablehlo.sort` of `(x, iota)`, floats by `TOTALORDER` with every NaN as +NaN and -0 as +0                                                       |
-| `topk`                                       | ATen kernel             | the first `k` entries of the stable sort, descending for `largest`                                                                                         |
-| `searchsorted.Tensor`, `searchsorted.Scalar` | ATen kernel             | an unrolled binary search per value in `ceil(log2(n + 1))` steps, or a `while` loop of halvings for a dynamic `n`, through `sorter`, in the promoted dtype |
-| `bucketize.Tensor`, `bucketize.Scalar`       | `torch._refs.bucketize` | `searchsorted` of `x` in the 1-D `boundaries`                                                                                                              |
+| op                                           | definition              | StableHLO                                                                                                                                                                              |
+| -------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sort`, `sort.stable`                        | ATen kernel             | a stable `stablehlo.sort` of `(x, iota)`, floats by `TOTALORDER` with every NaN as +NaN and -0 as +0                                                                                   |
+| `topk`                                       | ATen kernel             | the first `k` entries of the stable sort, descending for `largest`                                                                                                                     |
+| `searchsorted.Tensor`, `searchsorted.Scalar` | ATen kernel             | an unrolled binary search per value in `ceil(log2(n + 1))` steps, or a `while` loop of halvings for a dynamic `n`, through `sorter`, in the promoted dtype                             |
+| `bucketize.Tensor`, `bucketize.Scalar`       | `torch._refs.bucketize` | `searchsorted` of `x` in the 1-D `boundaries`                                                                                                                                          |
+| `_unique2`, `_unique`                        | ATen kernel             | a stable sort, then run starts by `!=`, a dynamic count of values, with the inverse indices and counts; always sorted                                                                  |
+| `unique_dim`                                 | ATen kernel             | as `_unique2` over the slices along `dim`, sorted lexicographically and compared elementwise; a dynamic slice length by a `while` loop of stable sorts, one per column, the last first |
+| `unique_consecutive`                         | ATen kernel             | as `_unique2`, without the sort                                                                                                                                                        |
+
+- In `unique`, a NaN equals nothing, so each NaN is a separate value.
+- For a dynamic row count, `unique` finds run starts by comparing each row with the one before it, from a copy that a `pad` shifts down by one row.
 
 ### Views
 
