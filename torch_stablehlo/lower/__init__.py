@@ -21,6 +21,7 @@ from . import (  # noqa: F401
     index,
     linalg,
     nn,
+    quantized,
     random,
     reduce,
     spatial,
