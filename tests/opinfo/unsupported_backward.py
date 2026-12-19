@@ -33,8 +33,6 @@ UNSUPPORTED = (
         NI,
         dict.fromkeys(
             (
-                'cond.simple',
-                'invoke_quant_packed.simple',
                 'map.nested',
                 'map.simple',
                 'map.triple_nested',

@@ -749,3 +749,20 @@ Module: `torch_stablehlo.lower.linalg`.
 | `linalg_matrix_sqrth`           | ATen kernel                | `Q diag(sqrt(max(w, 0))) Q^H` from `eigh` of the lower triangle, then `0.5 * (x + x^H)`                                                                                                                                                                                            |
 | `linalg_polar`                  | ATen kernel                | from the reduced SVD `A = U S Vh`: `U Vh`, and the Hermitian part of `Vh^H diag(S) Vh`                                                                                                                                                                                             |
 | `_compute_linear_combination`   | ATen kernel                | from zeros, `out[i] += x[j] * c[i, j]` for each `j` in turn, with each product and sum rounded to the result dtype; a complex `x` times its real `c` part by part                                                                                                                  |
+
+## Higher-order ops
+
+Module: `torch_stablehlo.lower.higher_order`.
+
+- Each op follows its dense implementation in `torch._higher_order_ops`.
+- A subgraph is lowered into the op's region and keeps its own dtypes.
+- A subgraph with random ops takes the RNG state and returns it advanced, as an `if` or `case` result.
+
+| op                                   | definition                                               | StableHLO                                                                             |
+| ------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `cond`                               | `torch._higher_order_ops.cond.cond_op_dense`             | `if` on the predicate as a 0-dim `i1`, where nonzero means true                       |
+| `switch`                             | `torch._higher_order_ops.switch.switch_op_dense`         | `case` on the index as `i32`, which the exported graph has already clamped into range |
+| `hints_wrapper`                      | `torch._higher_order_ops.hints_wrap.hints_wrapper_dense` | the body subgraph inlined                                                             |
+| `invoke_subgraph`                    | `invoke_subgraph`'s `CompositeExplicitAutograd` kernel   | the subgraph inlined at each call                                                     |
+| `invoke_quant_packed`, `foreach_map` | `torch._higher_order_ops.base_hop.BaseHOP`               | the subgraph inlined                                                                  |
+| `flex_gemm`                          | `torch._higher_order_ops.flex_gemm.flex_gemm_dense`      | its body subgraph inlined: the matrix multiplication and its epilogue                 |
