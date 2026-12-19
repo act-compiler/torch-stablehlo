@@ -231,6 +231,20 @@ Module: `torch_stablehlo.lower.nn`.
 | `_pdist_forward`            | ATen kernel                         | in f32: `linalg_vector_norm(x[i] - x[j], p)` for `i < j`, in row order                                                                                                                                                                 |
 | `linalg__powsum`            | ATen kernel `linalg__powsum_slow`   | `x` in `dtype` if given, and an integer `x` in i64; `pow(abs(x), ord)` in the opmath type, rounded to its dtype; then its `sum` over `dims` in the opmath type                                                                         |
 
+## Spatial ops
+
+Module: `torch_stablehlo.lower.spatial`.
+
+### Convolution
+
+| op                                                                                          | definition     | StableHLO                                                                                                                                              |
+| ------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `convolution`, `_convolution`                                                               | ATen kernel    | `stablehlo.convolution` in f32, rounded once to the result dtype, then `bias` added in the result dtype; `_convolution`'s backend flags are ignored    |
+| `convolution`, transposed                                                                   | ATen kernel    | the input dilated by the stride and convolved with each group's flipped kernel, the feature dims swapped                                               |
+| `_slow_conv2d_forward`, `slow_conv3d_forward`, `slow_conv_dilated2d`, `slow_conv_dilated3d` | ATen kernel    | `convolution` with one group                                                                                                                           |
+| `slow_conv_transpose2d`, `slow_conv_transpose3d`                                            | ATen kernel    | transposed `convolution` with one group                                                                                                                |
+| `conv_tbc`                                                                                  | ATen composite | from the bias, each kernel tap adds one `dot_general` over the time steps that it reaches, as an `addmm_`: in f32, rounded to the result dtype per tap |
+
 ## Indexing
 
 Module: `torch_stablehlo.lower.index`.
