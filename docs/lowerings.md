@@ -219,6 +219,18 @@ Module: `torch_stablehlo.lower.nn`.
 - Moments take two passes: `mean = sum(x) / n`, then `var = sum((x - mean)^2) / n`.
 - A training batch norm rounds `(1 - momentum) * running` to the running stat's dtype, as the decomposition does.
 
+### Distances
+
+| op                          | definition                          | StableHLO                                                                                                                                                                                                                              |
+| --------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `linalg_vector_norm`        | `torch._refs.linalg.vector_norm`    | in f32: `sum(abs(x)^p)^(1 / p)`, with `abs` dropped for an even `p` on a real `x`, and `p = 2` as `x * x` and `sqrt`                                                                                                                   |
+| `linalg_vector_norm` orders | `torch._refs.linalg.vector_norm`    | `sum(x != 0)` for `p = 0`; `max(abs(x))` or `min(abs(x))` in the input dtype for `+-inf`; `abs(x)` for a finite nonzero `p` when every reduced dim has size 1                                                                          |
+| `dist`                      | `torch._decomp.decompositions.dist` | `linalg_vector_norm(a - b, p)`, with the difference in the operands' promoted dtype, complex included                                                                                                                                  |
+| `_cdist_forward`            | ATen kernel                         | following `cdist_impl`: in f32, `linalg_vector_norm(x1[i] - x2[j], p)` for each pair of rows, broadcasting the batch dims                                                                                                              |
+| `_cdist_forward` `p = 2`    | ATen kernel                         | with `compute_mode` 1, or 0 and more than 25 rows on either side: `_euclidean_dist`, `[-2 x1, norm(x1)^2, 1]` times `[x2, 1, norm(x2)^2]`, clamped at 0, then its `sqrt`; for a dynamic row count, `stablehlo.if` chooses on the count |
+| `_pdist_forward`            | ATen kernel                         | in f32: `linalg_vector_norm(x[i] - x[j], p)` for `i < j`, in row order                                                                                                                                                                 |
+| `linalg__powsum`            | ATen kernel `linalg__powsum_slow`   | `x` in `dtype` if given, and an integer `x` in i64; `pow(abs(x), ord)` in the opmath type, rounded to its dtype; then its `sum` over `dims` in the opmath type                                                                         |
+
 ## Indexing
 
 Module: `torch_stablehlo.lower.index`.

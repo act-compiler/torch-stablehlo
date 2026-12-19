@@ -1,7 +1,18 @@
-"""Helpers that the lowerings share: iotas, transposes, elementwise ops, and loops."""
+"""Helpers that the lowerings share: constants, iotas, transposes, elementwise ops, and loops."""
 
-from ..builder import dtype_of, region, shlo, static, tensor_type
+import numpy as np
+import torch
+
+from ..builder import dtype_of, ir, region, shlo, static, tensor_type
 from ..dtypes import I64
+
+
+def array(values, dtype):
+    """NumPy array `values` as a dense constant, rounded once to `dtype`."""
+    t = torch.from_numpy(np.ascontiguousarray(values)).to(dtype)
+    bits = {1: torch.int8, 2: torch.int16, 4: torch.int32, 8: torch.int64}[t.element_size()]
+    raw = t.view(bits).numpy() if dtype.is_floating_point else t.numpy()
+    return shlo.ConstantOp(ir.DenseElementsAttr.get(raw, type=tensor_type(t.shape, dtype))).result
 
 
 def require_static(B, sizes):

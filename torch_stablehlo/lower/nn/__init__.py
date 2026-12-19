@@ -1,3 +1,3 @@
-"""Neural-network lowerings: softmax and normalization."""
+"""Neural-network lowerings: softmax, normalization, and distances."""
 
-from . import norm, softmax  # noqa: F401
+from . import distance, norm, softmax  # noqa: F401

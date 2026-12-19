@@ -41,7 +41,6 @@ UNSUPPORTED = (
                 'cholesky_inverse',
                 'cholesky_solve',
                 'cond.simple',
-                'dist',
                 'fft.fft',
                 'fft.ifft',
                 'grid_sampler_2d',
