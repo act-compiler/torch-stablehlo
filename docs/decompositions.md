@@ -164,10 +164,14 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `quantile.scalar` | `_to_copy`, `abs`, `add.Tensor`, `any.dim`, `ceil`, `expand`, `full_like`, `gather`, `ge.Scalar`, `isnan`, `mul.Scalar`, `mul.Tensor`, `scalar_tensor`, `sort`, `squeeze.dim`, `sub.Tensor`, `transpose.int`, `unsqueeze`, `view`, `where.self` |
 | `argsort`         | `sort`                                                                                                                                                                                                                                          |
 
-## Resampling and padding
+## Pooling, resampling, and padding
 
 | op                              | decomposes to                                                                                                                                               |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `max_pool2d`                    | `max_pool2d_with_indices`                                                                                                                                   |
+| `max_pool1d`                    | `max_pool2d_with_indices`, `squeeze.dim`, `unsqueeze`                                                                                                       |
+| `avg_pool1d`                    | `avg_pool2d`, `squeeze.dim`, `unsqueeze`                                                                                                                    |
+| `adaptive_avg_pool1d`           | `_adaptive_avg_pool2d`, `squeeze.dim`, `unsqueeze`                                                                                                          |
 | `upsample_nearest1d.vec`        | `_to_copy`, `add.Tensor`, `arange`, `index.Tensor`, `mul.Tensor`                                                                                            |
 | `_upsample_nearest_exact2d.vec` | `_to_copy`, `add.Tensor`, `arange`, `index.Tensor`, `mul.Tensor`, `unsqueeze`                                                                               |
 | `upsample_linear1d.vec`         | `_to_copy`, `add.Tensor`, `arange`, `clamp`, `index.Tensor`, `mul.Tensor`, `sub.Tensor`, `view`                                                             |
