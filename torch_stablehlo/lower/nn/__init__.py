@@ -1,3 +1,3 @@
-"""Neural-network lowerings: softmax, normalization, distances, and RNN cells."""
+"""Neural-network lowerings: softmax, normalization, distances, attention, and RNN cells."""
 
-from . import distance, norm, rnn, softmax  # noqa: F401
+from . import attention, distance, norm, rnn, softmax  # noqa: F401

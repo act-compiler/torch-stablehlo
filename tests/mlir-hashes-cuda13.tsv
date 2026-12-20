@@ -3979,10 +3979,10 @@ tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.rrelu-bfloat16]	-	-
 tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.rrelu-float16]	-	-
 tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.rrelu-float32]	-	-
 tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.rrelu-float64]	-	-
-tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.scaled_dot_product_attention-bfloat16]	-	-
-tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.scaled_dot_product_attention-float16]	-	-
-tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.scaled_dot_product_attention-float32]	-	-
-tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.scaled_dot_product_attention-float64]	6aa2e85d4dc625fa4ef785d67a8811200dd5bab7d2ba180e344d7ab34461abaa	aten._softmax.default,aten.add.Tensor,aten.all.dim,aten.arange.default,aten.bmm.default,aten.eq.Scalar,aten.expand.default,aten.le.Scalar,aten.logical_and.default,aten.mul.Scalar,aten.ones.default,aten.scalar_tensor.default,aten.squeeze.dim,aten.sub.Tensor,aten.transpose.int,aten.unsqueeze.default,aten.view.default,aten.where.self,aten.zeros_like.default
+tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.scaled_dot_product_attention-bfloat16]	4a984e3f67bc18bed2965e0b2c965d60dd02eb026744915904e1c9f32109fb7e	aten.scaled_dot_product_attention.default
+tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.scaled_dot_product_attention-float16]	e0528fb3f42f578b9120d2e412765fa19ae47987bed005d489dc0fc5972dbb92	aten.scaled_dot_product_attention.default
+tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.scaled_dot_product_attention-float32]	33ea31a3b24629625ae2ea1f33ed4ba3c738b3262814f8743caaf2a92a2857da	aten.scaled_dot_product_attention.default
+tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.scaled_dot_product_attention-float64]	af1ef849ed498aa46c9ee9e73db47cb3b8fbfd5347a3125a834e27d805190512	aten.scaled_dot_product_attention.default
 tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.selu-bfloat16]	bd108b6e2c10fedd4d0297094980fa8b651c53e796c4325bb59723e51b1225e6	aten.elu.default
 tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.selu-float16]	e3c9cd03063d8a3339d65c249914925d8b479c683275ee01a27c005b10b3392c	aten.elu.default
 tests/opinfo/test_opinfo.py::test_opinfo[nn.functional.selu-float32]	323c5885d91171a11501abbf6bfa11c3ea9231b6389530dd8078bb23a96bc882	aten.elu.default
@@ -7398,6 +7398,7 @@ tests/ops/index/test_views.py::test_views_dynamic[slice_step_size_start-float32]
 tests/ops/linalg/test_mm_dtype.py::test_mm_dtype[addmm_dtype-bfloat16]	2f53ff3258818a1edc5beaaabb9bb411ed8dbfe3087b30ee8a5497384f9f16ac	aten._to_copy.default,aten.add.Tensor,aten.mm.dtype,aten.mul.Tensor
 tests/ops/linalg/test_mm_dtype.py::test_mm_dtype[bmm_dtype-bfloat16]	671621669c98366a40e529bb7481ece715f6daff76f8de3b1a47752d0e212657	aten.bmm.dtype
 tests/ops/linalg/test_options.py::test_options[addmm_beta_zero-float32]	0a9c6de547d78f38647c2176cf1a00c7d6b655f4b56520b0b999fd1df8aa475b	aten.addmm.default
+tests/ops/nn/test_attention.py::test_attention_dynamic[sdpa_gqa-float32]	3dfda9c7af4aa2f6feda0b080f0c85be4d10c6246c0ec050cb65bb87c2cb7c07	aten.scaled_dot_product_attention.default
 tests/ops/nn/test_distance.py::test_distance[cdist_forward_mm-float32]	af61f6d00d14185644a9331fecb608965fb44217228d62ccd2a08ad3476b36ff	aten._cdist_forward.default
 tests/ops/nn/test_distance.py::test_distance[cdist_no_features-float32]	2b2171dcefd3c8d8f667a4ae27c327f99799007d8a3de73eb2411232359d570f	aten._cdist_forward.default
 tests/ops/nn/test_distance.py::test_distance[powsum-float32]	618244f1885d4b07eb27c6417462b38f8ddae6f10b79719c400d78e4c4142767	aten.linalg__powsum.default

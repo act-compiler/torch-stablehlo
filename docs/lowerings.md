@@ -219,6 +219,14 @@ Module: `torch_stablehlo.lower.nn`.
 - Moments take two passes: `mean = sum(x) / n`, then `var = sum((x - mean)^2) / n`.
 - A training batch norm rounds `(1 - momentum) * running` to the running stat's dtype, as the decomposition does.
 
+### Attention
+
+| op                                     | definition                                          | StableHLO                                                                                                 |
+| -------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `scaled_dot_product_attention`         | ATen composite `_scaled_dot_product_attention_math` | in f32: `softmax((q * sqrt(s)) (k * sqrt(s))^T + mask) v` with `s = scale` or `1 / sqrt(d)`, rounded once |
+| `scaled_dot_product_attention` masks   | ATen composite `_safe_softmax`                      | a bool or causal mask adds 0 or `-inf`, a float mask adds itself, and a row of all `-inf` gives 0         |
+| `scaled_dot_product_attention` options | ATen composite `_scaled_dot_product_attention_math` | a negative `scale` negates `q`'s factor; grouped-query attention repeats the `k` and `v` heads            |
+
 ### Distances
 
 | op                          | definition                          | StableHLO                                                                                                                                                                                                                              |
