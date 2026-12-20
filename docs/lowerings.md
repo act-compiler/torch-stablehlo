@@ -425,13 +425,17 @@ Module: `torch_stablehlo.lower.linalg`.
 
 ### Contractions
 
-| op                      | definition                                           | StableHLO                                                                                                           |
-| ----------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `mm`, `bmm`             | ATen kernel                                          | `stablehlo.dot_general`, accumulating bf16, f16, and f32 in f32                                                     |
-| `mv`, `dot`             | `torch._decomp.decompositions.mv`, `torch._refs.dot` | `dot_general`, as `mm`                                                                                              |
-| `addmm`, `baddbmm`      | `torch._decomp.decompositions.addmm`, `baddbmm`      | in f32: `alpha * (a b) + beta * bias`, with the product accumulated in f32 and rounded once; no bias for `beta = 0` |
-| `addmv`                 | `torch._decomp.decompositions.addmv`                 | in f32: `alpha * (m v) + beta * bias`, as `addmm`                                                                   |
-| `addbmm`                | ATen composite                                       | in f32: `alpha * sum_b(b1[b] b2[b]) + beta * bias`, with one `dot_general` that also contracts the batch            |
-| `addr`                  | `torch._refs.addr`                                   | in f32: `beta * bias + alpha * outer(u, v)`, rounded once; no bias for `beta = 0`                                   |
-| `_trilinear`            | ATen composite                                       | in f32: the three inputs unsqueezed at their `expand` dims, multiplied, and summed over `sumdim`                    |
-| `mm.dtype`, `bmm.dtype` | ATen kernel                                          | as `mm` and `bmm`, into the `out_dtype`: bf16 and f16 into f32                                                      |
+| op                      | definition                                           | StableHLO                                                                                                                        |
+| ----------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `mm`, `bmm`             | ATen kernel                                          | `stablehlo.dot_general`, accumulating bf16, f16, and f32 in f32                                                                  |
+| `mv`, `dot`             | `torch._decomp.decompositions.mv`, `torch._refs.dot` | `dot_general`, as `mm`                                                                                                           |
+| `addmm`, `baddbmm`      | `torch._decomp.decompositions.addmm`, `baddbmm`      | in f32: `alpha * (a b) + beta * bias`, with the product accumulated in f32 and rounded once; no bias for `beta = 0`              |
+| `addmv`                 | `torch._decomp.decompositions.addmv`                 | in f32: `alpha * (m v) + beta * bias`, as `addmm`                                                                                |
+| `addbmm`                | ATen composite                                       | in f32: `alpha * sum_b(b1[b] b2[b]) + beta * bias`, with one `dot_general` that also contracts the batch                         |
+| `addr`                  | `torch._refs.addr`                                   | in f32: `beta * bias + alpha * outer(u, v)`, rounded once; no bias for `beta = 0`                                                |
+| `_trilinear`            | ATen composite                                       | in f32: the three inputs unsqueezed at their `expand` dims, multiplied, and summed over `sumdim`                                 |
+| `_grouped_mm`           | ATen composite                                       | 3-D by 3-D, a batched `dot_general`; else one `chlo.ragged_dot`, group `g` spanning `offs[g-1]` to `offs[g]`, accumulated in f32 |
+| `mm.dtype`, `bmm.dtype` | ATen kernel                                          | as `mm` and `bmm`, into the `out_dtype`: bf16 and f16 into f32                                                                   |
+
+- `_grouped_mm` groups span `a`'s rows for 2-D by 3-D, `b`'s columns for 3-D by 2-D, and the contracted dim K for 2-D by 2-D.
+- `_grouped_mm` rows or columns past `offs[-1]` are zero.

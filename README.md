@@ -76,7 +76,7 @@ The last two lines print:
 ### Exported Module
 
 The ops of `@main` come from the `stablehlo`, `chlo`, and `func` dialects.
-A `chlo` op appears only where StableHLO has no equivalent op, such as `chlo.erf`.
+A `chlo` op appears only where StableHLO has no equivalent op, such as `chlo.erf` or `chlo.ragged_dot`.
 
 - **Arguments**: weights, buffers, constants, and inputs are arguments of `@main`, never inlined constants.
   - A weight, buffer, or constant that the program never reads is not an argument.
