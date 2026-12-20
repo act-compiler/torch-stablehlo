@@ -221,11 +221,14 @@ Module: `torch_stablehlo.lower.nn`.
 
 ### Attention
 
-| op                                     | definition                                          | StableHLO                                                                                                 |
-| -------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `scaled_dot_product_attention`         | ATen composite `_scaled_dot_product_attention_math` | in f32: `softmax((q * sqrt(s)) (k * sqrt(s))^T + mask) v` with `s = scale` or `1 / sqrt(d)`, rounded once |
-| `scaled_dot_product_attention` masks   | ATen composite `_safe_softmax`                      | a bool or causal mask adds 0 or `-inf`, a float mask adds itself, and a row of all `-inf` gives 0         |
-| `scaled_dot_product_attention` options | ATen composite `_scaled_dot_product_attention_math` | a negative `scale` negates `q`'s factor; grouped-query attention repeats the `k` and `v` heads            |
+| op                                     | definition                                          | StableHLO                                                                                                                                                                               |
+| -------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scaled_dot_product_attention`         | ATen composite `_scaled_dot_product_attention_math` | in f32: `softmax((q * sqrt(s)) (k * sqrt(s))^T + mask) v` with `s = scale` or `1 / sqrt(d)`, rounded once                                                                               |
+| `scaled_dot_product_attention` masks   | ATen composite `_safe_softmax`                      | a bool or causal mask adds 0 or `-inf`, a float mask adds itself, and a row of all `-inf` gives 0                                                                                       |
+| `scaled_dot_product_attention` options | ATen composite `_scaled_dot_product_attention_math` | a negative `scale` negates `q`'s factor; grouped-query attention repeats the `k` and `v` heads                                                                                          |
+| `_transform_bias_rescale_qkv`          | ATen kernel `cpu_transform_bias_rescale_qkv`        | in f32: `qkv + bias` split into q, k and v of shape `[b, heads, t, d / heads]`, q times `1 / sqrt(d / heads)`, each rounded once                                                        |
+| `_native_multi_head_attention`         | ATen kernel                                         | ATen's CPU kernel, with each step rounded as its op: the projections, `_transform_bias_rescale_qkv`, `q k^T`, softmax or `_masked_softmax`, the product with v, and the output `linear` |
+| `_native_multi_head_attention` weights | ATen kernel                                         | the softmax per head, or its mean over the heads when `average_attn_weights`; empty without `need_weights`                                                                              |
 
 ### Distances
 
