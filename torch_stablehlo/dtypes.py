@@ -57,3 +57,9 @@ DATA_MOVEMENT_OPS = (
     torch.ops.aten.where.self,
     torch.ops.aten.view.dtype,
 )
+# The ops that accept fp4: the data movement ops and the scaled matrix multiplications
+FP4_OPS = (
+    *DATA_MOVEMENT_OPS,
+    torch.ops.aten._scaled_mm.default,
+    torch.ops.aten._scaled_mm_v2.default,
+)

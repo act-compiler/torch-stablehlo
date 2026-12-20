@@ -238,8 +238,6 @@ EXPORTER = {
         'an op with no lowering, and torch.export rejects branches that differ in dtype',
     ),
     'to_sparse': (NI, 'a sparse layout: StableHLO tensors are dense'),
-    'torch._scaled_mm': (NI, 'an op with no lowering'),
-    'torch._scaled_mm_v2': (NI, 'an op with no lowering'),
     'torch.ops.aten._flash_attention_forward': (NI, 'an op with no lowering'),
     'triangular_solve': (NI, 'an op with no lowering'),
     'uniform': (NI, 'an op with no lowering'),

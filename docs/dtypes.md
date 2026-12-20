@@ -20,7 +20,7 @@ This page describes the dtypes in which the exported ops compute, and how `torch
 ## fp4
 
 - `@main` takes and returns a `float4_e2m1fn_x2` tensor of shape `[..., n]` as an `f4E2M1FN` tensor of shape `[..., n, 2]`, whose element `[..., i, 0]` is the low nibble.
-- Inside the module, fp4 is raw bytes, `ui8` of shape `[..., n]`, which only the data movement ops, `view.dtype` among them, accept.
+- Inside the module, fp4 is raw bytes, `ui8` of shape `[..., n]`, which only the data movement ops, `view.dtype` among them, and the scaled matrix multiplications accept.
 
 ## Storage dtypes
 

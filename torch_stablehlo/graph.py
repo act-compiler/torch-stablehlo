@@ -11,7 +11,7 @@ from torch.utils._pytree import SequenceKey, tree_leaves
 
 from . import lower
 from .builder import element_type
-from .dtypes import BITS, DATA_MOVEMENT_OPS, FP4, I64
+from .dtypes import BITS, DATA_MOVEMENT_OPS, FP4, FP4_OPS, I64
 from .sizes import F64, SYMBOLIC
 
 
@@ -125,14 +125,13 @@ def lower_graph(B, graph, bound, outs):
         for v in tree_leaves(node.meta['val']):
             if isinstance(v, torch.Tensor):
                 element_type(v.dtype)
-        # fp4 is raw bytes: only the data movement ops accept it.
+        # fp4 is raw bytes: only data movement ops and scaled matrix multiplications accept it.
         vals = tree_leaves([node.meta['val'], *(a.meta.get('val') for a in node.all_input_nodes)])
-        if node.target not in DATA_MOVEMENT_OPS and any(
-            getattr(v, 'dtype', None) == FP4 for v in vals
-        ):
+        if node.target not in FP4_OPS and any(getattr(v, 'dtype', None) == FP4 for v in vals):
             raise NotImplementedError(
                 f'{node.target} does not support float4_e2m1fn_x2: PyTorch defines no fp4 '
-                'arithmetic or cast. View the tensor as uint8.'
+                'arithmetic or cast. View the tensor as uint8, or pass it to a scaled matrix '
+                'multiplication.'
             )
         # A bits dtype is raw bits: only the data movement ops accept it.
         bits = [v.dtype for v in vals if getattr(v, 'dtype', None) in BITS]
