@@ -1,4 +1,4 @@
-"""Fused attention variants: varlen offsets, used keys, pages, windows, and descales."""
+"""Fused attention variants: varlen offsets, used keys, pages, windows, ALiBi, and descales."""
 
 import math
 
@@ -14,7 +14,7 @@ from ..values import iota, mul
 
 
 def variant_masks(B, args, ss, cq, kcu):
-    """The kept-key masks of a varlen, paged, or windowed variant."""
+    """The kept-key masks of a varlen, paged, or windowed variant, then any ALiBi bias."""
     rows = [ss[0], ss[2]]
     if cq is None:
         seq, i, j = iota(B, rows, 0), iota(B, rows, 1), iota(B, [ss[3]], 0)
@@ -29,6 +29,9 @@ def variant_masks(B, args, ss, cq, kcu):
         keep = [compare_values(B.broadcast(seq, ss, [0, 2]), B.broadcast(kseq, ss, [3]), 'EQ', I64)]
     jj = B.broadcast(j, ss, [3])
     used = args.get('seqused_k')
+    if used is None and args.get('cu_seqlens_k') is not None:
+        # With key offsets, `seqlen_k` acts as `seqused_k`.
+        used = args.get('seqlen_k')
     if used is not None:
         lk = entries(B, B.convert(B.v(used), I64), seq, rows)
         keep.append(compare_values(jj, B.broadcast(lk, ss, [0, 2]), 'LT', I64))
@@ -40,14 +43,31 @@ def variant_masks(B, args, ss, cq, kcu):
     bounds += [(right, 'LE')] if right is not None and right >= 0 else []
     bounds += [(-w, 'GT')] if w is not None else []
     # Each query's diagonal: bottom-right, or top-left for `custom_mask_type` 0 and 1
-    if bounds and kind in (0, 1):
-        diag = B.broadcast(i, ss, [0, 2])
-    elif bounds:
-        diag = B.broadcast(shlo.AddOp(i, shlo.SubtractOp(lk, lq).result).result, ss, [0, 2])
+    slopes = args.get('alibi_slopes')
+    if (bounds and kind not in (0, 1)) or slopes is not None:
+        bottom = B.broadcast(shlo.AddOp(i, shlo.SubtractOp(lk, lq).result).result, ss, [0, 2])
+    if bounds:
+        diag = B.broadcast(i, ss, [0, 2]) if kind in (0, 1) else bottom
     for d, direction in bounds:
         moved = shlo.AddOp(diag, B.const(d, I64, ss)).result
         keep.append(compare_values(jj, moved, direction, I64))
+    if slopes is not None:
+        keep.append(alibi(B, slopes, ss, seq, bottom, jj))
     return keep
+
+
+def alibi(B, slopes, ss, seq, diag, jj):
+    """flash-attn's ALiBi f32 bias `-slope * |diag - j|`, for `slopes` [heads] or [batch, heads]."""
+    s = B.convert(B.v(slopes), torch.float32)
+    if len(B.shape(slopes)) == 2:
+        # Each query row's slopes, those of its sequence
+        rows = [ss[0], ss[2]]
+        s = B.reshape(rows_at(B, s, B.reshape(seq, [numel(B, rows)])), [*rows, ss[1]])
+        s = B.broadcast(shlo.TransposeOp(s, [0, 2, 1]).result, ss, [0, 1, 2])
+    else:
+        s = B.broadcast(s, ss, [1])
+    far = B.convert(shlo.AbsOp(shlo.SubtractOp(diag, jj).result).result, torch.float32)
+    return shlo.NegOp(mul(s, far)).result
 
 
 def regrouped(B, lse, cq, sizes):

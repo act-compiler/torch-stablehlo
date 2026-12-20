@@ -15,6 +15,7 @@ from ..index.gather import rows_at
 from ..index.sizes import numel
 from ..linalg.matmul import dot
 from ..values import iota
+from .assumed import assumed, debug_mask
 from .norm import outs
 from .softmax import logsumexp_math, softmax_math
 from .varlen import descaled, keys_cu, regrouped, variant_masks
@@ -42,7 +43,7 @@ def attend(
     gqa=False,
     masks=(),
 ):
-    """The SDPA math backend in the opmath type: the output and the scores."""
+    """The SDPA math backend in the opmath type: the output, the scores, and the probabilities."""
     if dropout_p:
         raise NotImplementedError(f'{B.node.target} with dropout_p > 0 is not supported.')
     (qv, qs), (kv, ks), (vv, vs) = q, k, v
@@ -95,7 +96,7 @@ def attend(
     gone = compare_values(s, B.const(-math.inf, acc, ss), 'EQ', acc)
     masked, _ = B.reduce(gone, [last], 'min')
     p = shlo.SelectOp(B.back(masked, ss, [last]), B.const(0, acc, ss), p).result
-    return dot(p, vv, sizes, acc, [last], [rank - 2], batch), s
+    return dot(p, vv, sizes, acc, [last], [rank - 2], batch), s, p
 
 
 @lowers(torch.ops.aten.scaled_dot_product_attention.default)
@@ -193,16 +194,8 @@ def padded_lse(B, lse, xs, sizes):
 
 @lowers(*FUSED, *QUANTIZED)
 def fused(B, node, *inputs, **options):
-    """The SDPA math backend, with the row logsumexps."""
+    """The SDPA math backend, with the row logsumexps and any debug mask."""
     args = schema_args(node)
-    if args.get('return_debug_mask'):
-        raise NotImplementedError(f'{node.target} with return_debug_mask=True is not supported.')
-    if args.get('alibi_slopes') is not None or args.get('seqlen_k') is not None:
-        raise NotImplementedError(f'{node.target} with alibi_slopes or seqlen_k is not supported.')
-    if args.get('custom_mask_type') == 0 and args.get('window_size') is not None:
-        raise NotImplementedError(
-            f'{node.target} with window_size and custom_mask_type 0 is not supported.'
-        )
     q, k, v = args['query'], args['key'], args['value']
     mask = next((args[n] for n in ('attn_mask', 'attn_bias', 'bias') if n in args), None)
     varied = any(args.get(n) is not None for n in VARIANT)
@@ -237,6 +230,9 @@ def fused(B, node, *inputs, **options):
     # The output, and the logsumexp unless declared empty
     results = outs(B, node, 2)
     results = results if 0 not in results[1][0] else results[:1]
+    # The debug mask, the last result, when declared
+    names = [r.name for r in node.target._schema.returns]
+    extra = [B.out(node, len(names) - 1)] if assumed(B, node, args, swap) else []
 
     def body():
         given = [lay(x, B.v(x)) if varied else (B.v(x), B.shape(x)) for x in (q, k, v)]
@@ -251,10 +247,11 @@ def fused(B, node, *inputs, **options):
         ss = [*qs[:-1], ks[-2]]
         kept = variant_masks(B, args, ss, cq, kcu) if varied else ()
         dropout_p, scale = args['dropout_p'], args['scale']
-        out, s = attend(B, *qkv, sizes, mask, causal, dropout_p, scale, True, kept)
+        out, s, probs = attend(B, *qkv, sizes, mask, causal, dropout_p, scale, True, kept)
         final = lambda: B.reshape(flip(out), os)
+        mapped = lambda: [debug_mask(B, probs, ss, ms) for ms, _ in extra]
         if len(results) == 1:
-            return [final()]
+            return [final(), *mapped()]
         lse = logsumexp_math(B, s, ss, [len(qs) - 1])
         t, low = dtype_of(lse), B.const(-math.inf, dtype_of(lse), qs[:-1])
         if node.target in FLASH:
@@ -267,13 +264,17 @@ def fused(B, node, *inputs, **options):
             lse = shlo.SelectOp(gone, B.const(0, t, qs[:-1]), lse).result
         rs = results[1][0]
         if varied and cq is not None and len(rs) == 3:
-            return [final(), regrouped(B, lse, cq, rs)]
-        return [final(), padded_lse(B, lse, qs[:-1], rs)]
+            return [final(), regrouped(B, lse, cq, rs), *mapped()]
+        return [final(), padded_lse(B, lse, qs[:-1], rs), *mapped()]
 
-    computed = B.opmath([q, k, v, mask], body, results)
-    computed = list(computed) if len(results) > 1 else [computed]
-    ends = range(len(results), len(node.target._schema.returns))
-    return (*computed, *[rest(B, node, i) for i in ends])
+    computed = B.opmath([q, k, v, mask], body, results + extra)
+    computed = list(computed) if len(results + extra) > 1 else [computed]
+    ends = range(len(results), len(names) - len(extra))
+    return (
+        *computed[: len(results)],
+        *[rest(B, node, i) for i in ends],
+        *computed[len(results) :],
+    )
 
 
 def rest(B, node, i):

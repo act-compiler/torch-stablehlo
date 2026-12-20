@@ -23,9 +23,17 @@ PAGES, USED = torch.tensor([[4, 1], [0, 5], [2, 3]], dtype=I32), torch.tensor([6
 F8 = torch.float8_e4m3fn
 
 
-def flash(q, k, v, cq=None, ck=None, mq=12, mk=20, causal=False, **kw):
-    """`_flash_attention_forward`'s tensor results without dropout or a debug mask."""
-    out = torch.ops.aten._flash_attention_forward(q, k, v, cq, ck, mq, mk, 0.0, causal, False, **kw)
+def flash(q, k, v, cq=None, ck=None, mq=12, mk=20, causal=False, debug=False, **kw):
+    """`_flash_attention_forward`'s tensor results without dropout, with a debug mask if `debug`."""
+    out = torch.ops.aten._flash_attention_forward(q, k, v, cq, ck, mq, mk, 0.0, causal, debug, **kw)
+    return tensors(*out)
+
+
+def efficient(q, k, v, cq=None, ck=None, mq=None, mk=None, kind=0, **kw):
+    """`_efficient_attention_forward`'s tensor results, its logsumexp among them."""
+    out = torch.ops.aten._efficient_attention_forward(
+        q, k, v, None, cq, ck, mq, mk, 0.0, kind, True, **kw
+    )
     return tensors(*out)
 
 
@@ -84,6 +92,16 @@ DYNAMIC = [
         inputs(SQ, SKV, SKV),
         F32,
         marks=xfail(NotImplementedError, 'bounded_dynamism: no bound for a `dynamic_pad` size'),
+        shapes=({1: S}, None, None),
+    ),
+    Case(
+        'flash_debug_mask',
+        lambda q, k, v: flash(q, k, v, debug=True),
+        inputs(SQ, SKV, SKV),
+        F32,
+        marks=xfail(
+            NotImplementedError, 'return_debug_mask=True and a dynamic dimension is not supported'
+        ),
         shapes=({1: S}, None, None),
     ),
 ]
