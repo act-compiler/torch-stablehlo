@@ -288,6 +288,26 @@ Module: `torch_stablehlo.lower.spatial`.
 | `_adaptive_avg_pool2d`, `_adaptive_avg_pool3d`                                              | `torch._decomp.decompositions.adaptive_avg_pool2d`, ATen kernel                   | in f32: each window `[floor(i * n / o), ceil((i + 1) * n / o))` summed and divided by its size                                                                            |
 | `adaptive_max_pool2d`, `adaptive_max_pool3d`                                                | `torch._decomp.decompositions.adaptive_max_pool2d`, `adaptive_max_pool3d`         | each adaptive window's max and the flat index of its first max, or of its last NaN for uneven windows, as in the kernel                                                   |
 
+## Backward ops
+
+- PyTorch decomposes most backward ops, as [Decompositions](decompositions.md) describes.
+- The rest are lowered as the rows here and under [Attention](#attention) describe.
+- Here "ATen kernel" means the backward op's kernel, or, where the CPU and CUDA kernels differ, the kernel that [Numerical and semantic differences](differences.md#numerical-and-semantic-differences) names.
+- `gy` is the gradient with respect to the forward op's output.
+
+### Elementwise, softmax, and distance gradients
+
+Modules: `elementwise.backward`, `nn.softmax_backward`, and `nn.distance_backward`, under `torch_stablehlo.lower`.
+
+| op                                                | definition                           | StableHLO                                                                                                                                                                                                                                          |
+| ------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hardshrink_backward`, `softshrink_backward`      | ATen kernel `shrink_backward_kernel` | `select`: 0 for `-lambd <= x <= lambd`, with `lambd` converted to the input dtype, else `gy`                                                                                                                                                       |
+| `glu_backward_jvp`                                | ATen kernel                          | in f32, with `s = sigmoid(b)` and `e = db - db s`: `ra = dgy s + ga e`, concatenated with `ra (a - a s) + ga (da - da s - a s e)`                                                                                                                  |
+| `_masked_softmax_backward`                        | ATen kernel                          | in f32: `y (gy - sum(gy y))` over the kept entries of `dim`, with `gy y` rounded to the input dtype, and 0 at masked ones                                                                                                                          |
+| `_cdist_backward`                                 | ATen kernel `*dist_calc::backward`   | in f32: for each row of `x1`, the gradient of the `p`-norm of `x1[i] - x2[j]` at the given `dist`, summed over `j`                                                                                                                                 |
+| `_pdist_backward`                                 | ATen kernel `*dist_calc::backward`   | as `_cdist_backward` of `x` with itself, with `gy` and `dist` gathered at each pair's position in row order                                                                                                                                        |
+| `_cdist_backward`, `_pdist_backward` for each `p` | ATen kernel `*dist_calc::backward`   | with `d` the difference: 0 for `p = 0`; `gy sign(d)` for 1; `gy d / dist` for 2; `gy sign(d)` where `abs(d) = dist` for `inf`; else `gy d abs(d)^(p - 2) / dist^(p - 1)`; 0 at a zero `dist` except for 1 and `inf`, and at a zero `d` for `p < 1` |
+
 ## Indexing
 
 Module: `torch_stablehlo.lower.index`.

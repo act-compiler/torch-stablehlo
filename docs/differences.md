@@ -58,6 +58,17 @@ This page lists what the exported module leaves out, and where its results diffe
 | `_efficient_attention_forward` with varlen offsets, the logsumexp rows past each length rounded up to 32 | unwritten by the CUDA kernel                                                                                                    | `+inf`                           | the CUDA kernel's value for the written padded rows |
 | `_efficient_attention_forward` with `custom_mask_type` 2 and more queries than keys                      | the CUDA kernel's masking depends on its query block size `kQueriesPerBlock`                                                    | bottom-right, `j <= i + Sk - Sq` | the documented bottom-right mask                    |
 
+### Gradients
+
+- `gy`: the gradient of the op's output.
+
+| case                                                                       | PyTorch kernels                                                                                                                                                                         | exported module       | followed                                                                                                   |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `_cdist_backward`, `_pdist_backward` with `p` 1 or `inf`, a NaN difference | the CUDA kernel takes its sign as 0, and the CPU kernel gives NaN                                                                                                                       | 0                     | CUDA: the kernels differ in their math                                                                     |
+| `hardshrink_backward`, `softshrink_backward` with a NaN input              | the CUDA kernel and the scalar loop of the CPU kernel give `gy`, and the vector loop of the CPU kernel gives 0                                                                          | `gy`                  | CUDA: the kernels differ in their math                                                                     |
+| `_masked_softmax_backward`, an infinite or NaN `gy` at a dropped entry     | the CPU kernel and the CUDA kernel's path for short rows leave the entry out; the CUDA path for rows over 1024 entries or 4096 bytes, or an inner `dim`, sums `gy * 0`, which gives NaN | the entry left out    | the CPU kernel and the CUDA kernel's path for short rows: the CUDA kernel picks its path by the row's size |
+| `_masked_softmax_backward` precision                                       | the CPU kernel sums in f64 for f32; the CUDA kernel sums in f32, after rounding `gy * y` to the input dtype                                                                             | as in the CUDA kernel | CUDA: it adds no upcast                                                                                    |
+
 ### Matrix multiplication
 
 | case                                               | PyTorch kernels                                                                                                                     | exported module                     | followed                                           |
