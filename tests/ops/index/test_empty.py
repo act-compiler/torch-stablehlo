@@ -1,6 +1,7 @@
 """Indexing ops on empty tensors."""
 
 import torch
+import torch.nn.functional as F
 
 from tests.harness import F32, Case, cases, randn
 
@@ -15,6 +16,8 @@ def given(shape, *rest):
     return lambda d: (randn(*shape).to(d), *rest)
 
 
+# No indices, and the offsets of two empty bags
+BAG = none(0), none(2)
 CASES = [
     Case('take', torch.take, given((0, 5), none(0)), F32),
     Case('index_select', lambda x, i: x.index_select(0, i), given((4, 3), none(0)), F32),
@@ -33,6 +36,13 @@ CASES = [
         F32,
     ),
     Case('put', lambda x, i, v: x.put(i, v), given((3, 5), none(0), randn(0)), F32),
+    Case('embedding_bag', lambda w, i, o: F.embedding_bag(i, w, o), given((0, 5), *BAG), F32),
+    Case(
+        'embedding_bag_max',
+        lambda w, i, o: F.embedding_bag(i, w, o, mode='max'),
+        given((0, 5), *BAG),
+        F32,
+    ),
     # A data-dependent output length
     Case(
         'repeat_interleave',

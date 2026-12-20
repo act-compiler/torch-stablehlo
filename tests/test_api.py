@@ -134,6 +134,32 @@ def test_lifted_constants():
     run_on_device(module, (x,))
 
 
+class Tied(torch.nn.Module):
+    """An embedding and a head that share one weight, and a buffer that nothing reads."""
+
+    def __init__(self):
+        super().__init__()
+        self.embed = torch.nn.Embedding(16, 8)
+        self.head = torch.nn.Linear(8, 16, bias=False)
+        self.head.weight = self.embed.weight
+        self.register_buffer('unread', torch.ones(8))
+
+    def forward(self, ids):
+        return self.head(self.embed(ids))
+
+
+def test_unread_arguments():
+    module = Tied().eval()
+    ids = torch.tensor([[1, 5, 3, 15]])
+    ep = torch.export.export(module, (ids,))
+    assert len(ep.graph_signature.input_specs) == 4
+    assert [(a.name, a.kind) for a in export(ep).args] == [
+        ('head.weight', 'parameter'),
+        ('ids', 'input'),
+    ]
+    run_on_device(module, (ids,))
+
+
 def test_missing_op_lists_every_op():
     # Sparse layouts have no lowering.
     with pytest.raises(NotImplementedError) as err:
