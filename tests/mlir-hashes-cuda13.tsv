@@ -7491,6 +7491,10 @@ tests/ops/nn/test_rnn.py::test_rnn[gru_cell-float32]	4f96c9f0884b9dabcb2dfbd28fd
 tests/ops/nn/test_rnn.py::test_rnn[lstm_cell-float32]	00a19f00b0374c430a575cc444d707cb16c3c6eac8206d6a67a033f08814f496	aten._thnn_fused_lstm_cell.default,getitem
 tests/ops/nn/test_rnn.py::test_rnn[lstm_cell_no_bias-float32]	-	-
 tests/ops/nn/test_rnn.py::test_rnn[pack_padded_sequence-float32]	-	aten._pack_padded_sequence.default
+tests/ops/nn/test_rnn_backward.py::test_rnn_backward[gru_cell_no_bias-float32]	6162f4efe321e267fef309f90d628a01581df21a4bda69e819ceaafb8e6c695e	aten._thnn_fused_gru_cell_backward.default,getitem
+tests/ops/nn/test_rnn_backward.py::test_rnn_backward[lstm_cell_dynamic-float32]	d7520aa997095ba4c8303eef133acca357b4731693430ea0dc48f54eb7f60af8	aten._thnn_fused_lstm_cell_backward_impl.default,getitem
+tests/ops/nn/test_rnn_backward.py::test_rnn_backward[lstm_cell_one_gradient-float32]	981824cf2a21d023346bb78ffc6082baac4fcf0c83affe12344d086383257397	aten._thnn_fused_lstm_cell_backward_impl.default,getitem
+tests/ops/nn/test_rnn_backward.py::test_unsupported	-	aten._cudnn_rnn_backward.default
 tests/ops/nn/test_softmax.py::test_softmax[masked_softmax-bfloat16]	b74cdc5fc8609e9094368389d8499a4468491658dcb1eb9a86c3101771d003f6	aten._masked_softmax.default
 tests/ops/nn/test_softmax.py::test_softmax_dynamic[logsumexp-bfloat16]	d4f744b06d4763745f8c209f79de6fa033f41ebe9d54eaa512be7117eb4994cb	aten.logsumexp.default
 tests/ops/nn/test_softmax_backward.py::test_softmax_backward[masked_softmax-float32]	5d59bc5d075e3953dd470a09f185f90211da4196c8f1287badf8ec8c92ff0ea8	aten._masked_softmax_backward.default

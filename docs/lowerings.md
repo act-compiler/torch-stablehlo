@@ -324,13 +324,15 @@ Module: `torch_stablehlo.lower.index.backward`.
 | `_segment_reduce_backward`, max and min                              | ATen kernel                   | in f32: `gy` where `x` equals `y` or is NaN, divided by the count of those elements when `gy > 0` and given in full to each otherwise; 0 elsewhere                                                |
 | `masked_scatter_backward`                                            | ATen composite                | the elements of `gy` where `mask` is true, in row-major order, scattered into zeros of shape `sizes`                                                                                              |
 
-### CTC gradients
+### Recurrent cells and CTC gradients
 
-Module: `torch_stablehlo.lower.nn.ctc`.
+Modules: `torch_stablehlo.lower.nn.rnn_backward` and `torch_stablehlo.lower.nn.ctc`.
 
-| op                              | definition                                   | StableHLO                                                                                                                                                                                                                                                           |
-| ------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `_ctc_loss_backward`, `.Tensor` | ATen kernel `ctc_loss_backward_cpu_template` | in f32: a `while` loop over the time steps from the last, computing `log_beta`, then `(exp(lp) - exp(c + nll - lp)) gy`, with `c` each label's log-sum of `log_alpha + log_beta` by two `scatter`s; 0 past a length, and for an infinite `nll` with `zero_infinity` |
+| op                                    | definition                                   | StableHLO                                                                                                                                                                                                                                                                                          |
+| ------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `_thnn_fused_lstm_cell_backward_impl` | ATen kernel `lstm_cell_backward`             | in f32 from the forward's gates `[i, f, g, o]`, with `c = gh o (1 - tanh(cy)^2) + gc`: the gate gradients `c g i (1 - i)`, `c cx f (1 - f)`, `c i (1 - g^2)`, and `gh tanh(cy) o (1 - o)`; the gradient of `cx` as `c f`; and the bias gradient as the rounded gate gradients summed over the rows |
+| `_thnn_fused_gru_cell_backward`       | ATen kernel `gru_cell_backward`              | in f32 from the forward's `[r, z, n, hx, hn]`, with `a = gh (1 - z) (1 - n^2)`: `a hn r (1 - r)`, `gh (hx - n) z (1 - z)`, and `a`, or `a r` for the hidden gates; the gradient of `hx`, `gh z`                                                                                                    |
+| `_ctc_loss_backward`, `.Tensor`       | ATen kernel `ctc_loss_backward_cpu_template` | in f32: a `while` loop over the time steps from the last, computing `log_beta`, then `(exp(lp) - exp(c + nll - lp)) gy`, with `c` each label's log-sum of `log_alpha + log_beta` by two `scatter`s; 0 past a length, and for an infinite `nll` with `zero_infinity`                                |
 
 ## Indexing
 

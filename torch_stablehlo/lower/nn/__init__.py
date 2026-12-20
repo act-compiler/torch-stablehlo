@@ -10,6 +10,7 @@ from . import (  # noqa: F401
     multihead,
     norm,
     rnn,
+    rnn_backward,
     softmax,
     softmax_backward,
 )
