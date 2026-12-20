@@ -293,8 +293,6 @@ STEP = {
             'PyTorch: its custom op writes an out= argument, which does not support autograd',
         )
     ],
-    'nn.functional.multi_margin_loss': [(NI, 'an op with no lowering')],
-    'nn.functional.multilabel_margin_loss': [(NI, 'an op with no lowering')],
     'nn.functional.upsample_bilinear': [(NI, 'an op with no lowering')],
     'nn.functional.upsample_nearest': [(NI, 'an op with no lowering')],
     'ormqr': [(NI, 'an op with no lowering')],
