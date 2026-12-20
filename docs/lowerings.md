@@ -41,7 +41,7 @@ Module: `torch_stablehlo.lower.elementwise`.
 | `fmax`, `fmin`                                  | `torch._refs.fmax`, `fmin`       | `maximum` or `minimum`, taking the other operand where one is NaN                                                       |
 | `fmod.Tensor`, `fmod.Scalar`                    | `torch._refs.fmod`               | `remainder`                                                                                                             |
 | `pow.Tensor_Tensor`, `pow.Scalar`               | `torch._refs.pow`                | `power` in f32                                                                                                          |
-| `pow.Tensor_Scalar`                             | `torch._refs.pow`                | in f32: `x` for an exponent of 1, `x * x` for 2, `sqrt(x)` for 0.5, `rsqrt(x)` for -0.5, else `power`                   |
+| `pow.Tensor_Scalar`                             | `torch._refs.pow`                | in f32: `x` for an exponent of 1, `x * x` for 2, `sqrt(x)` for 0.5, else `power`                                        |
 | `atan2`                                         | `torch._refs.atan2`              | `atan2` in f32                                                                                                          |
 | `nextafter`                                     | `torch._refs.nextafter`          | `chlo.next_after`                                                                                                       |
 | `special_zeta`, `.self_scalar`, `.other_scalar` | `torch._refs.special.zeta`       | `chlo.zeta` in f32                                                                                                      |
