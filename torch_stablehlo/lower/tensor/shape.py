@@ -27,6 +27,7 @@ def set_source(B, node, x, source):
 
 @lowers(torch.ops.aten._to_copy.default, torch.ops.prims.convert_element_type.default)
 def to_copy(B, node, x, *args, **kwargs):
+    # `x` may be a Python scalar inside a `flex_attention` `score_mod`.
     sizes, dtype = B.out(node)
     return B.operand(x, sizes, dtype)
 

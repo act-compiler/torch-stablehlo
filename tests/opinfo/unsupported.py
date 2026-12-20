@@ -106,7 +106,6 @@ EXPORTER = {
     'fft.rfft': (NI, 'an op with no lowering'),
     'fft.rfft2': (NI, 'an op with no lowering'),
     'fft.rfftn': (NI, 'an op with no lowering'),
-    'flex_attention.simple': (NI, 'an op with no lowering'),
     'flex_gemm.simple': (NI, 'an op with no lowering'),
     'geometric': (NI, 'an op with no lowering'),
     'geqrf': (NI, 'an op with no lowering'),
