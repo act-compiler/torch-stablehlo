@@ -7436,6 +7436,10 @@ tests/ops/nn/test_norm.py::test_norm[batch_norm_no_stats-float32]	f93c3f7289b0e9
 tests/ops/nn/test_norm.py::test_norm[batch_norm_update_stats_none-float32]	de462219f7b0d75bf548810d714b17df9bba97d349c12ccf4f1c2419112edf69	aten.batch_norm_update_stats.default,getitem
 tests/ops/nn/test_norm.py::test_norm_dynamic[group_norm-float32]	1bc7340f54e9cdb467e7e85d7b28ce2a4840494862ebf26c8d35b29199b64b86	aten.native_group_norm.default,aten.sym_size.int,getitem,mul
 tests/ops/nn/test_norm.py::test_norm_dynamic[rms_norm-float32]	6c252eccccc1a1f3aee63e0e818b06f1cd9346374d4ff6893ef91470ec82e7fc	aten.rms_norm.default
+tests/ops/nn/test_rnn.py::test_rnn[gru_cell-float32]	-	-
+tests/ops/nn/test_rnn.py::test_rnn[lstm_cell-float32]	00a19f00b0374c430a575cc444d707cb16c3c6eac8206d6a67a033f08814f496	aten._thnn_fused_lstm_cell.default,getitem
+tests/ops/nn/test_rnn.py::test_rnn[lstm_cell_no_bias-float32]	-	-
+tests/ops/nn/test_rnn.py::test_rnn[pack_padded_sequence-float32]	-	aten._pack_padded_sequence.default
 tests/ops/nn/test_softmax.py::test_softmax[masked_softmax-bfloat16]	b74cdc5fc8609e9094368389d8499a4468491658dcb1eb9a86c3101771d003f6	aten._masked_softmax.default
 tests/ops/nn/test_softmax.py::test_softmax_dynamic[logsumexp-bfloat16]	d4f744b06d4763745f8c209f79de6fa033f41ebe9d54eaa512be7117eb4994cb	aten.logsumexp.default
 tests/ops/reduce/test_order.py::test_order_dynamic[median-float32]	d0052f55d25ba347be0eb5a8c7d89b6c6bc5c9fd02b2d7983204ee2715dfd12e	aten.median.default
