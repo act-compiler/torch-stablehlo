@@ -12,7 +12,7 @@ from ..reduce.scan import cumulative, prefix
 from ..values import iota
 from .gather import pick
 from .scatter import scatter_at
-from .sizes import splat
+from .sizes import sizes_of, splat
 from .sort import bisect
 
 
@@ -28,6 +28,13 @@ def segment_ids(B, starts, grid, keep, along, dim):
     seen, _ = B.reduce(B.convert(began, I64), [dim], 'add')
     rest = [n for d, n in enumerate(grid) if d != dim]
     return shlo.SubtractOp(seen, B.const(1, I64, rest)).result
+
+
+def segment_of(B, c, sizes):
+    """Each position's segment id and offset in that segment along the last dim, by starts `c`."""
+    r = len(sizes)
+    seg = segment_ids(B, c, [*sizes, sizes_of(B, c)[0]], [r], r - 1, r)
+    return seg, shlo.SubtractOp(iota(B, sizes, r - 1), entries(B, c, seg, sizes)).result
 
 
 def segments(B, lengths, offsets, lead, n, segs):

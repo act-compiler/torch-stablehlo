@@ -22,6 +22,9 @@ TORCH_DECOMP_OPS = (
 # Extra entries: each op mapped to the ATen op, composite, or kernel that defines it
 EXTRA_DECOMPOSITIONS = {
     torch.ops.aten._efficientzerotensor.default: torch.ops.aten.zeros.default,
+    torch.ops.aten._scaled_dot_product_attention_math_for_mps.default: (
+        torch.ops.aten._scaled_dot_product_attention_math.default
+    ),
 }
 
 
