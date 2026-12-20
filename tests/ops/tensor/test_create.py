@@ -15,7 +15,7 @@ def factory(name, fn, dtypes=F32):
 
 
 CASES = [
-    factory('range_step', lambda d: torch.range(1, 4, 0.5, dtype=d)),
+    factory('range_step', lambda d: torch.ops.aten.range.step(1, 4, 0.5, dtype=d)),
     factory(
         'range',
         lambda d: torch.ops.aten.range.default(1, 6, dtype=d),
