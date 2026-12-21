@@ -2,6 +2,7 @@
 
 from . import (  # noqa: F401
     attention,
+    attention_backward,
     ctc,
     distance,
     distance_backward,
