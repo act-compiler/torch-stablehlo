@@ -100,9 +100,18 @@ A `chlo` op appears only where StableHLO has no equivalent op, such as `chlo.erf
 
 `export` raises `NotImplementedError` before emitting anything if an op has no lowering.
 The error lists each such op with its node count and its first node.
+For a custom op, it names how to register the op's decomposition.
 
 `export` issues a `UserWarning` of the form `<what>: <choice>` for each choice it makes on the program's behalf.
-Such a choice is a storage dtype or a mapping where PyTorch leaves the behavior undefined.
+Such a choice is a storage dtype, a decomposition of a custom op, or a mapping where PyTorch leaves the behavior undefined.
+
+### Custom Ops
+
+`torch-stablehlo` exports a custom op without a lowering through the first of these that it has:
+
+1. Its decomposition registered in `torch._decomp`.
+2. Its Python `CompositeExplicitAutograd` kernel.
+3. Its own `CompositeImplicitAutograd` kernel.
 
 ## Training Graphs
 
@@ -206,6 +215,7 @@ git diff tests/mlir-hashes-cpu.tsv
 
 - `docs/lowerings.md`: each ATen op that `torch-stablehlo` lowers, the PyTorch definition it follows, and the StableHLO it emits
 - `docs/decompositions.md`: the ops that PyTorch's decompositions break down before lowering, and what they become
+- `docs/custom-ops.md`: how custom ops are exported
 - `docs/dtypes.md`: the dtypes in which each op computes, fp4, and the storage dtypes
 - `docs/differences.md`: what is never emitted, and where the exported module differs from PyTorch's kernels
 - `docs/limitations.md`: what `torch-stablehlo` does not support, what it does not implement yet, and where its results follow another algorithm

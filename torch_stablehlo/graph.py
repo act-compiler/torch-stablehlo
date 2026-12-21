@@ -14,6 +14,12 @@ from .builder import element_type
 from .dtypes import BITS, DATA_MOVEMENT_OPS, FP4, FP4_OPS, I64
 from .sizes import F64, SYMBOLIC
 
+# Wrappers of a mutable op in functional form, whose semantics only that op defines
+FUNCTIONALIZED = (
+    torch.ops.higher_order.auto_functionalized,
+    torch.ops.higher_order.auto_functionalized_v2,
+)
+
 
 def module(a):
     """The attribute that `get_attr` node `a` names."""
@@ -75,12 +81,24 @@ def topological_order(graph, outs):
     return [n for n in order if n.op == 'call_function']
 
 
+def named(target):
+    """`target` as the missing-lowering error names it: a non-ATen op is followed by how to give
+    it a decomposition."""
+    if isinstance(target, torch._ops.OpOverload) and target.namespace not in ('aten', 'prims'):
+        return f'{target} (register its decomposition with torch._decomp.register_decomposition)'
+    return target
+
+
 def unlowered(nodes):
-    """(node, target) of each node in `nodes` or their live subgraphs that has no lowering."""
+    """(node, target) of each node in `nodes` or their live subgraphs that has no lowering, with its
+    target formatted by `named`."""
     found = []
     for node in nodes:
-        if node.target not in lower.LOWER:
-            found.append((node, node.target))
+        if node.target in FUNCTIONALIZED:
+            # A functionalized mutable op, named by that op
+            found.append((node, named(node.args[0])))
+        elif node.target not in lower.LOWER:
+            found.append((node, named(node.target)))
         for m in subgraphs(node):
             found += unlowered(topological_order(m.graph, nodes_of(results(m.graph))))
     return found

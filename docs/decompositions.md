@@ -9,6 +9,9 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
   - `decomp.table`: each functional `_foreach_*` op by its ATen `CompositeExplicitAutograd` kernel, which applies the op to each tensor, and `_foreach_zero` as `zeros_like` of each tensor.
   - `optim.DECOMPOSITIONS` and `optim.INPLACE`: the `_fused_*` optimizer steps and the gradient scaler's ops, as [Optimizer steps](#optimizer-steps) describes.
   - `quantized.DECOMPOSITIONS`: replaces the Python kernels of four `quantized_decomposed` ops, and defines ATen's `quantize_per_tensor` and fake-quantize ops, as [Quantized ops](#quantized-ops) describes.
+- **Custom ops**: a custom op, one outside the `aten` and `prims` namespaces, is decomposed by its `CompositeExplicitAutograd` kernel when `torch.library` registered that kernel as a Python function, unless a registered decomposition takes precedence.
+  - A `torch.library.custom_op`, or an op with only a C++ kernel, is exported as [Custom ops](custom-ops.md) describes.
+  - Otherwise it is preserved, and `export` raises `NotImplementedError` for it as an op without a lowering.
 - An entry also applies to an op that has a `CompositeImplicitAutograd` (CIA) kernel as well as a CPU or CUDA kernel, such as `silu_backward`, which `run_decompositions` would otherwise preserve.
 - Every other op is decomposed by PyTorch's own decomposition, in the dtypes that it specifies, such as `mse_loss` in f32 by `pw_cast_for_opmath`.
 - Each row below lists the ops that remain after `decompose` in a program that calls the op, leaving out `getitem` and the runtime asserts.
