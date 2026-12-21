@@ -1,3 +1,3 @@
-"""Spatial lowerings: convolution, pooling, and resampling."""
+"""Spatial lowerings: convolution, pooling, resampling, and upsampling and padding backward ops."""
 
-from . import antialias, conv, fractional, pool, resample  # noqa: F401
+from . import antialias, conv, fractional, pool, resample, resample_backward  # noqa: F401

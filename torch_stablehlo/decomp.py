@@ -22,6 +22,9 @@ TORCH_DECOMP_OPS = (
     torch.ops.aten.batch_norm_backward.default,
     torch.ops.aten.native_batch_norm.default,
     torch.ops.aten.rrelu_with_noise_backward.default,
+    torch.ops.aten.upsample_bicubic2d.default,
+    torch.ops.aten.upsample_bilinear2d.default,
+    torch.ops.aten.upsample_trilinear3d.default,
     torch.ops.aten.view_copy.dtype,
 )
 
