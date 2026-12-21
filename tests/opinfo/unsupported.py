@@ -102,8 +102,6 @@ EXPORTER = {
     'fft.rfftn': (NI, 'an op with no lowering'),
     'flex_gemm.simple': (NI, 'an op with no lowering'),
     'i0': (NI, 'an op with no lowering'),
-    'igamma': (NI, 'an op with no lowering'),
-    'igammac': (NI, 'an op with no lowering'),
     'inline_asm_elementwise.simple': (NI, 'GPU assembly, which StableHLO cannot express'),
     'invoke_quant_packed.simple': (NI, 'an op with no lowering'),
     'istft': (NI, 'an op with no lowering'),

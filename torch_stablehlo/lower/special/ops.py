@@ -1,11 +1,22 @@
-"""Elementwise StableHLO for the special functions: constants, select chains, and table
-lookups."""
+"""Elementwise StableHLO for the special functions: constants, select chains, table lookups, and
+masked `stablehlo.while` loops."""
 
+import math
+
+import torch
 from jax.extend.mlir.dialects import chlo
 
 from ...builder import shlo, tensor_type
 from ...compare import compare_values
+from ...dtypes import I64
 from .. import values
+
+F64 = torch.float64
+
+
+def numbers(text):
+    """The whitespace-separated decimal literals of `text`, as floats."""
+    return tuple(float(s) for s in text.split())
 
 
 def binary(fn):
@@ -30,7 +41,8 @@ class Ops:
     neg, abs, exp, log, sqrt = (
         unary(op) for op in (shlo.NegOp, shlo.AbsOp, shlo.ExpOp, shlo.LogOp, shlo.SqrtOp)
     )
-    log1p, lgamma = unary(shlo.Log1pOp), unary(chlo.LgammaOp)
+    log1p, expm1 = unary(shlo.Log1pOp), unary(shlo.Expm1Op)
+    lgamma, erfc = unary(chlo.LgammaOp), unary(chlo.ErfcOp)
 
     def cmp(self, a, direction, b):
         return compare_values(self.v(a), self.v(b), direction, self.dtype)
@@ -40,6 +52,26 @@ class Ops:
 
     def isnan(self, a):
         return self.cmp(a, 'NE', a)
+
+    def isinf(self, a):
+        return self.cmp(self.abs(a), 'EQ', math.inf)
+
+    def convert(self, a):
+        """Value `a` converted to this dtype."""
+        return self.B.convert(a, self.dtype)
+
+    def count(self, k, times=1, plus=0):
+        """`times * k + plus` for the i64 scalar `k`, converted to this dtype and broadcast."""
+        k = shlo.MulOp(k, self.B.const(times, I64)).result if times != 1 else k
+        k = shlo.AddOp(k, self.B.const(plus, I64)).result if plus else k
+        return self.B.broadcast(self.convert(k), self.sizes)
+
+    def horner(self, x, cs):
+        """Horner's rule: the polynomial with coefficients `cs`, highest degree first, at `x`."""
+        r = self.v(cs[0])
+        for c in cs[1:]:
+            r = self.add(self.mul(r, x), c)
+        return r
 
 
 def both(*cs):
@@ -66,6 +98,26 @@ def first(m, pairs, otherwise):
     for c, v in reversed(pairs):
         out = m.where(c, v, out)
     return out
+
+
+def until(m, state, active, step, max_steps=None):
+    """Apply `step(i, *state) -> (new_state, more)` to active elements while any remains active."""
+    B, dims = m.B, list(range(len(m.sizes)))
+
+    # `i` counts the steps from 0, and `max_steps` bounds them.
+    def cond(i, active, *s):
+        go = B.reduce(active, dims, 'max')[0]
+        if max_steps is not None:
+            go = both(go, compare_values(i, B.const(max_steps, I64), 'LT', I64))
+        return [go]
+
+    # An active element stays active while `step` returns `more`.
+    def body(i, active, *s):
+        nxt, more = step(i, *s)
+        s = [values.select(active, n, o) for n, o in zip(nxt, s, strict=True)]
+        return [shlo.AddOp(i, B.const(1, I64)).result, both(active, more), *s]
+
+    return values.loop(B, [B.const(0, I64), active, *state], cond, body)[2:]
 
 
 def lookup(m, table, i):

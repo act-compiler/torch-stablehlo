@@ -150,6 +150,19 @@ Module: `torch_stablehlo.lower.elementwise`.
 | `frexp.Tensor`                       | `torch._refs.frexp`                  | `x = m * 2^e` with `0.5 <= abs(m) < 1`, read from the bits; a subnormal is first scaled by `2^nmant`, where `nmant` is the dtype's number of mantissa bits |
 | `frexp.Tensor` edge cases            | `torch._refs.frexp`                  | 0, inf, and NaN give `(x, 0)`                                                                                                                              |
 
+## Special functions
+
+Module: `torch_stablehlo.lower.special`.
+
+- Each function is computed in f32, and its Cephes constants are in f32 unless a row says f64.
+
+### Gamma functions
+
+| op                  | definition                                                                                            | StableHLO                                                                                                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `igamma`, `igammac` | ATen kernel, CUDA's `calc_igamma`, `calc_igammac`                                                     | Cephes: the NaN, 0, and 1 edge cases, then the asymptotic series near `x = a` for large `a`, else the power series, the continued fraction, or the alternating series                                       |
+| `igamma` loops      | ATen kernel, CUDA's `_igam_helper_series`, `_igamc_helper_series`, `_igamc_helper_continued_fraction` | each series summed in a `while` loop until every element's relative term is at most `MACHEP`, up to 1999 or 2000 terms; the terms that ATen computes in double, such as `_igam_helper_fac`, computed in f64 |
+
 ## Reductions
 
 Module: `torch_stablehlo.lower.reduce`, with the submodules `reduction`, `statistics`, `histogram`, `order`, and `scan`.
