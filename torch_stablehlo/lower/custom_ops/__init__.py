@@ -21,10 +21,11 @@ class Decomposition:
 
 
 # Imported after `Decomposition`, which each module uses
-from . import vllm
+from . import sglang, vllm
 
 DECOMPOSITIONS = {
     **vllm.DECOMPOSITIONS,
+    **sglang.DECOMPOSITIONS,
 }
 
 
