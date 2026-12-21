@@ -41,7 +41,8 @@ def gehd2(B, a):
         )
         return [put(B, a, col, j, r - 1), put(B, tau, t, j, r - 2)]
 
-    k = max(n - 2, 0)
+    # Complex input needs one more step: `zlarfg` makes the last alpha real.
+    k = max(n - (1 if dtype.is_complex else 2), 0)
     return fori_loop(B, k, [a, B.const(0, dtype, [*batch, k])], step)
 
 

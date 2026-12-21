@@ -1,4 +1,4 @@
-"""`_linalg_eigvals` following LAPACK `dgeev`.
+"""`_linalg_eigvals` following LAPACK `dgeev` and `zgeev`.
 
 The steps are scaling, balancing, Hessenberg reduction, and the Schur factorization.
 """
@@ -14,8 +14,9 @@ from ..values import div, mul, select
 from .balance import gebal
 from .hessenberg import gehd2, hessenberg
 from .matrix import cmp, zeros_if_empty
-from .scalar import absv
+from .scalar import absv, mul_real
 from .schur import lahqr
+from .zschur import zlahqr
 
 
 def lascl(B, a):
@@ -32,13 +33,21 @@ def lascl(B, a):
     # For `dgeev`'s bounds, `dlascl` multiplies once by `cto / cfrom`.
     by = select(on, div(cscale, anrm), one)
     undo = B.broadcast(select(on, div(anrm, cscale), one), xs[:-1], list(range(r - 2)))
-    return mul(a, B.broadcast(by, xs, list(range(r - 2)))), undo
+    return mul_real(a, B.broadcast(by, xs, list(range(r - 2)))), undo
+
+
+def zgeev(B, a):
+    """LAPACK `zgeev`: eigenvalues."""
+    a, undo = lascl(B, a)
+    a, _, _, ilo, ihi = gebal(B, a)
+    h = hessenberg(B, gehd2(B, a)[0])
+    return mul_real(zlahqr(B, h, None, ilo, ihi)[2], undo)
 
 
 def geev(B, a):
     """LAPACK `dgeev`: eigenvalues `wr + i wi`."""
     if dtype_of(a).is_complex:
-        raise NotImplementedError(f'{B.node.target} with a complex input is not supported.')
+        return zgeev(B, a)
     a, undo = lascl(B, a)
     a, _, _, ilo, ihi = gebal(B, a)
     h = hessenberg(B, gehd2(B, a)[0])

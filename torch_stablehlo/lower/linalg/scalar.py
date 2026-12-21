@@ -40,6 +40,13 @@ def div_real(x, s):
     return shlo.ComplexOp(div(real(x), s), div(imag(x), s)).result
 
 
+def mul_real(x, s):
+    """Multiply `x`, or each part of a complex `x`, by real `s`."""
+    if not dtype_of(x).is_complex:
+        return mul(x, s)
+    return shlo.ComplexOp(mul(real(x), s), mul(imag(x), s)).result
+
+
 def cabs1(x):
     """LAPACK `CABS1`: `|re| + |im|` for complex `x`, `|x|` for real `x`."""
     if not dtype_of(x).is_complex:
