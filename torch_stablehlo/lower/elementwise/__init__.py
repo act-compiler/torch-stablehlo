@@ -9,5 +9,6 @@ from . import (  # noqa: F401
     complex,
     division,
     float_parts,
+    fma,
     unary,
 )
