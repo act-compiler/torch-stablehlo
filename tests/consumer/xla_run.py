@@ -13,10 +13,11 @@ from jax.extend.backend import get_backend, get_compile_options
 from jax.extend.mlir import ir
 from jax.extend.mlir.dialects import func
 from jax.extend.mlir.dialects import stablehlo as shlo
+from jax.sharding import Mesh, NamedSharding, PartitionSpec
 from jaxlib.mlir import passmanager
 from jaxlib.mlir._mlir_libs import _stablehlo
 
-from tests.consumer import bounded_dynamism, legalize_ragged_dot
+from tests.consumer import bounded_dynamism, legalize_collectives, legalize_ragged_dot
 
 # The dialect prefixes allowed in an exported module
 DIALECTS = ('builtin.', 'func.', 'stablehlo.', 'chlo.')
@@ -97,10 +98,11 @@ def refine(module, shapes):
     passmanager.PassManager.parse(f'builtin.module({pipeline})').run(module.operation)
 
 
-def xla_run(text, arrays):
-    """Run `@main` of `text` through the consumer passes, then on XLA CPU.
+def xla_run(text, arrays, replicas=1):
+    """Run `@main` of `text` through the consumer passes, then on `replicas` XLA CPU devices.
 
-    Returns its results, each dynamic one trimmed to its size.
+    Each replica takes all of `arrays`. Returns replica 0's results, each dynamic one trimmed to its
+    size.
     """
     with make_ir_context(), ir.Location.unknown():
         module = ir.Module.parse(text)
@@ -111,12 +113,15 @@ def xla_run(text, arrays):
         legalize_ragged_dot.run(module)
         refine(module, [a.shape for a in arrays])
         bounded_dynamism.run(module)
+        legalize_collectives.run(module)
         places = sized(module)
         text = str(module)
     client = get_backend('cpu')
-    devs = client.devices()[:1]
-    exe = client.compile_and_load(text, devs, get_compile_options(1, 1))
-    results = exe.execute_sharded([jax.device_put(a, devs[0]) for a in arrays])
+    devs = client.devices()[:replicas]
+    exe = client.compile_and_load(text, devs, get_compile_options(replicas, 1))
+    # Each replica takes every array whole.
+    every = NamedSharding(Mesh(devs, ('replica',)), PartitionSpec())
+    results = exe.execute_sharded([jax.device_put(a, every) for a in arrays])
     outs = [np.asarray(o[0]) for o in results.disassemble_into_single_device_arrays()]
     # A dynamic result is padded to its bound, its elements first.
     shapes = [

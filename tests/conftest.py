@@ -1,4 +1,4 @@
-"""Test setup: thread caps per xdist worker, `--gpu`, and the MLIR hash check."""
+"""Test setup: thread caps per xdist worker, XLA CPU's devices, `--gpu`, and the MLIR hash check."""
 
 import hashlib
 import os
@@ -28,6 +28,10 @@ def pytest_addoption(parser):
 
 
 def pytest_configure(config):
+    import jax
+
+    # One XLA CPU device per collective rank, set before its client starts
+    jax.config.update('jax_num_cpu_devices', 4)
     name = 'mlir-hashes-cpu.tsv'
     if config.getoption('gpu'):
         import torch

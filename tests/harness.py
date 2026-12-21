@@ -107,30 +107,30 @@ def check(ep, tensors, exported, outs):
     assert next(users, None) is None, 'declared outputs without a result'
 
 
-def run_on_device(module, args, shapes=None, strict=False):
+def run_on_device(module, args, shapes=None, replicas=1, strict=False):
     """`export_and_run` of `module` and `args`, both moved to `DEVICE`."""
     module = module.to(DEVICE)
     args = pytree.tree_map_only(torch.Tensor, lambda t: t.to(DEVICE), tuple(args))
-    return export_and_run(module, args, shapes, strict)
+    return export_and_run(module, args, shapes, replicas, strict)
 
 
-def export_and_run(module, args, shapes=None, strict=False):
-    """Export `module` on `DEVICE`, run and check it on XLA CPU, and return its results as PyTorch
-    tensors.
+def export_and_run(module, args, shapes=None, replicas=1, strict=False):
+    """Export `module` on `DEVICE`, run and check it on `replicas` XLA CPU devices, and return
+    replica 0's results as PyTorch tensors.
 
     `shapes` is its `dynamic_shapes`, and `strict` exports it with Dynamo. `args` stay on their device.
     """
     # Factory calls in the program create tensors on `DEVICE`.
     with torch.device(DEVICE):
         ep = torch.export.export(module, args, dynamic_shapes=shapes, strict=strict)
-    return run_exported(ep, args)
+    return run_exported(ep, args, replicas)
 
 
-def run_exported(ep, args):
-    """Export `ep`, run and check it on `args` on XLA CPU, and return its results as PyTorch
-    tensors."""
+def run_exported(ep, args, replicas=1):
+    """Export `ep`, run and check it on `args` on `replicas` XLA CPU devices, and return replica
+    0's results as PyTorch tensors."""
     exported, tensors = export(ep), named(ep, args)
-    outs = [from_np(o) for o in xla_run(exported.text, feed(exported, tensors))]
+    outs = [from_np(o) for o in xla_run(exported.text, feed(exported, tensors), replicas)]
     check(ep, tensors, exported, outs)
     return outs
 

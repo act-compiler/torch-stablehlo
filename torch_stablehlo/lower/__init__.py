@@ -28,6 +28,7 @@ def resolve_lazy_lowerings():
 
 
 from . import (  # noqa: F401
+    collective,
     custom_ops,
     elementwise,
     fft,
