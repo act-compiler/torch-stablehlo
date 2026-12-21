@@ -293,6 +293,14 @@ Module: `torch_stablehlo.lower.spatial`.
 | `_adaptive_avg_pool2d`, `_adaptive_avg_pool3d`                                              | `torch._decomp.decompositions.adaptive_avg_pool2d`, ATen kernel                   | in f32: each window `[floor(i * n / o), ceil((i + 1) * n / o))` summed and divided by its size                                                                            |
 | `adaptive_max_pool2d`, `adaptive_max_pool3d`                                                | `torch._decomp.decompositions.adaptive_max_pool2d`, `adaptive_max_pool3d`         | each adaptive window's max and the flat index of its first max, or of its last NaN for uneven windows, as in the kernel                                                   |
 
+### Resampling
+
+| op                                             | definition                                                                 | StableHLO                                                                                                                                                                            |
+| ---------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `upsample_nearest2d`, `upsample_nearest2d.vec` | `torch._decomp.decompositions.upsample_nearest2d`, `_upsample_nearest_vec` | `_upsample_nearest`'s gather: per axis, source index `trunc(i * step)` in f32, where `step` is the input size over the output size, or `1 / scale`                                   |
+| `upsample_bilinear2d.vec`                      | `torch._decomp.decompositions._upsample_linear_vec`                        | in f32, following `_upsample_linear`: per axis, W then H, `v1 + (v2 - v1) * w`, where `w` is the source index's fraction clamped to `[0, 1]`; an integer result rounded half to even |
+| `upsample_bilinear2d` source index             | `torch._decomp.decompositions._upsample_linear_vec`                        | `step * i` with `align_corners`, else `step * (i + 0.5) - 0.5`, clamped below at 0                                                                                                   |
+
 ## Backward ops
 
 - PyTorch decomposes most backward ops, as [Decompositions](decompositions.md) describes.
