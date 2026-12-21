@@ -1,3 +1,3 @@
-"""Random lowerings: distributions, random integers, and permutations."""
+"""Random lowerings: distributions, random integers and permutations, and rejection samplers."""
 
-from . import discrete, draws  # noqa: F401
+from . import discrete, draws, sampling  # noqa: F401
