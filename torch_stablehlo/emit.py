@@ -16,7 +16,7 @@ from torch.export.graph_signature import ConstantArgument, InputKind, OutputKind
 
 from .builder import Builder, size, tensor_type, unpack_fp4, unpacked_fp4_type
 from .dtypes import FP4
-from .graph import lower_graph, nodes_of, topological_order, unlowered
+from .graph import is_random, lower_graph, nodes_of, topological_order, unlowered
 from .sizes import SCALARS, scalar_dtype, shape_of
 
 IN_KINDS = {
@@ -50,8 +50,8 @@ ASSERTS = {
 class Arg:
     """An argument or result of `@main`.
 
-    `kind` is a value of `IN_KINDS` or `OUT_KINDS`. `shape` and `dtype` are torch's, with `None` for
-    each dynamic dimension.
+    `kind` is a value of `IN_KINDS` or `OUT_KINDS`, or `rng_state`. `shape` and `dtype` are torch's,
+    with `None` for each dynamic dimension.
     """
 
     name: str
@@ -160,6 +160,7 @@ def emit(program):
                 'so the export would drop it. Return a value that depends on it.'
             )
     holders = [node for _, node in inputs(program)]
+    seeded = any(is_random(n) for n in nodes)
     # An MLIR context with the func, StableHLO, and CHLO dialects loaded
     # The only private jaxlib API in use: its dialect registry
     from jaxlib.mlir._mlir_libs import _jax_mlir_ext
@@ -173,6 +174,10 @@ def emit(program):
     chlo.register_dialect(ctx)
     with ctx, ir.Location.unknown():
         args, results, types = signature(program)
+        if seeded:
+            state = Arg('rng_state', 'rng_state', (2,), torch.uint64)
+            args, results = [*args, state], [*results, state]
+            types = [*types, tensor_type([2], torch.uint64)]
         module = ir.Module.create()
         with ir.InsertionPoint(module.body):
             main = func.FuncOp('main', ir.FunctionType.get(types, []))
@@ -186,7 +191,8 @@ def emit(program):
                 for v, a in zip(block.arguments, args)
             ]
             bound = dict(zip(holders, values))
-            returned = lower_graph(Builder(), program.graph, bound, outs)
+            rng = block.arguments[len(holders)] if seeded else None
+            returned = lower_graph(Builder(), program.graph, bound, outs, rng)
             for v, r in zip(returned, results, strict=True):
                 if v.type != tensor_type(r.shape, r.dtype):
                     raise NotImplementedError(

@@ -34,7 +34,6 @@ UNSUPPORTED = (
         dict.fromkeys(
             (
                 '_upsample_bilinear2d_aa',
-                'bernoulli',
                 'cholesky_inverse',
                 'cholesky_solve',
                 'cond.simple',
@@ -78,7 +77,6 @@ UNSUPPORTED = (
                 'nn.functional.adaptive_max_pool1d',
                 'nn.functional.adaptive_max_pool2d',
                 'nn.functional.adaptive_max_pool3d',
-                'nn.functional.alpha_dropout',
                 'nn.functional.avg_pool1d',
                 'nn.functional.avg_pool2d',
                 'nn.functional.avg_pool3d',
@@ -88,10 +86,6 @@ UNSUPPORTED = (
                 'nn.functional.conv_transpose1d',
                 'nn.functional.conv_transpose2d',
                 'nn.functional.conv_transpose3d',
-                'nn.functional.dropout',
-                'nn.functional.dropout2d',
-                'nn.functional.dropout3d',
-                'nn.functional.feature_alpha_dropout.with_train',
                 'nn.functional.fractional_max_pool2d',
                 'nn.functional.fractional_max_pool3d',
                 'nn.functional.grid_sample',
@@ -101,14 +95,9 @@ UNSUPPORTED = (
                 'nn.functional.max_pool1d',
                 'nn.functional.max_pool2d',
                 'nn.functional.max_pool3d',
-                'nn.functional.multi_head_attention_forward',
                 'nn.functional.pad.replicate',
                 'nn.functional.pad.replicate_negative',
-                'nn.functional.rrelu',
-                'nn.functional.scaled_dot_product_attention',
                 'norm.nuc',
-                'normal',
-                'normal.number_mean',
                 'pinverse',
                 'special.erfcx',
                 'special.i0e',
@@ -306,6 +295,16 @@ if DEVICE == 'cuda':
     UNSUPPORTED['torch.ops.aten._scaled_dot_product_flash_attention_for_cpu'] = [
         (NI, 'PyTorch: the op has only a CPU kernel')
     ]
+    UNSUPPORTED |= entries(
+        NI,
+        {
+            'nn.functional.dropout': 'an op with no lowering',
+            'nn.functional.multi_head_attention_forward': 'an op with no lowering',
+            'nn.functional.scaled_dot_product_attention': (
+                'samples with dropout, whose lowering is not yet implemented'
+            ),
+        },
+    )
 UNSUPPORTED = {
     'joint': UNSUPPORTED | JOINT,
     'step': UNSUPPORTED | STEP,

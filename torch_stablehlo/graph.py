@@ -1,7 +1,7 @@
 """Lowering of the program's FX graph into `@main`.
 
 `topological_order` orders the live nodes by the graph's structure alone. `lower_graph` lowers
-them at the insertion point.
+them at the insertion point and threads the RNG state through the random ops.
 """
 
 import torch
@@ -36,10 +36,20 @@ def nodes_of(values):
     return [v for v in values if isinstance(v, torch.fx.Node)]
 
 
+def is_random(node):
+    """Whether FX `node` is a random op, or a higher-order op with a random op in a subgraph."""
+    if lower.random.draws.seeded(node):
+        return True
+    return any(
+        is_random(n) for m in subgraphs(node) for n in m.graph.nodes if n.op == 'call_function'
+    )
+
+
 def topological_order(graph, outs):
     """The ops that `outs` depend on, in a topological order set by the graph's structure alone.
 
-    Each op follows the ops it depends on, visited in argument order from the outputs.
+    Each op follows the ops it depends on, visited in argument order from the outputs, and each
+    random op follows the one before it in the graph.
     """
     # The nodes that the outputs depend on
     live, todo = set(), list(outs)
@@ -48,6 +58,10 @@ def topological_order(graph, outs):
         if node not in live:
             live.add(node)
             todo.extend(node.all_input_nodes)
+    # Random ops keep their program order: each depends on the one before.
+    ops = [n for n in graph.nodes if n.op == 'call_function' and n in live]
+    seeded = [n for n in ops if is_random(n)]
+    before = dict(zip(seeded[1:], seeded[:-1]))
     # Post-order from the outputs, each node's inputs first, in argument order
     seen, order, todo = set(), [], [(n, False) for n in reversed(outs)]
     while todo:
@@ -56,7 +70,8 @@ def topological_order(graph, outs):
             order.append(node)
         elif node not in seen:
             seen.add(node)
-            todo += [(node, True), *((n, False) for n in reversed(node.all_input_nodes))]
+            deps = [*node.all_input_nodes, *([before[node]] if node in before else [])]
+            todo += [(node, True), *((n, False) for n in reversed(deps))]
     return [n for n in order if n.op == 'call_function']
 
 
@@ -107,15 +122,15 @@ def bind(B, node, v):
                 B.bind(d.node.expr, (v, i))
 
 
-def lower_graph(B, graph, bound, outs):
+def lower_graph(B, graph, bound, outs, rng=None):
     """Lower FX `graph` at the insertion point, and return the values of `outs`.
 
-    `bound` maps each placeholder to its value. Constants and sizes made here are not reused outside
-    this graph.
+    `bound` maps each placeholder to its value. Given `rng`, the RNG state after the graph's random
+    ops is appended to the values. Constants and sizes made here are not reused outside this graph.
     """
     nodes = topological_order(graph, nodes_of(outs))
-    saved = B.memo, B.syms, B.node
-    B.memo, B.syms = {}, dict(B.syms)
+    saved = B.memo, B.syms, B.rng, B.node
+    B.memo, B.syms, B.rng = {}, dict(B.syms), rng
     B.env.update(bound)
     for node, v in bound.items():
         bind(B, node, v)
@@ -150,5 +165,6 @@ def lower_graph(B, graph, bound, outs):
         # Sizes that PyTorch unified with another size record no path.
         bind(B, node, B.env[node])
     values = [B.v(n) if isinstance(n, torch.fx.Node) else B.scalar(n) for n in outs]
-    B.memo, B.syms, B.node = saved
+    values += [B.rng] if rng is not None else []
+    B.memo, B.syms, B.rng, B.node = saved
     return values

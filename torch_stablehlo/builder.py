@@ -149,6 +149,8 @@ class Builder(Sizes):
         self.node = None
         # Each size symbol's i64 scalar, or where to read it
         self.syms = {}
+        # The current RNG state, when the program has random ops
+        self.rng = None
         # `decomp.table()`, once a `lower_fun` lowering needs it
         self.table = None
 

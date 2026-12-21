@@ -20,11 +20,12 @@ This page lists what the exported module leaves out, and where its results diffe
 
 ### StableHLO spec
 
-| case                        | PyTorch                           | exported module                                                                                                                                                                    |
-| --------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| out-of-bounds gather index  | raises at run time                | start index clamped into bounds (spec `gather`)                                                                                                                                    |
-| out-of-bounds scatter index | raises at run time                | update skipped (spec `scatter`); for `select_scatter` with a run-time index and `slice_scatter` with a run-time start, the start clamped into bounds (spec `dynamic_update_slice`) |
-| integer division by zero    | the CPU kernel raises at run time | implementation-defined value (spec `divide`, `remainder`)                                                                                                                          |
+| case                        | PyTorch                                                 | exported module                                                                                                                                                                    |
+| --------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| out-of-bounds gather index  | raises at run time                                      | start index clamped into bounds (spec `gather`)                                                                                                                                    |
+| out-of-bounds scatter index | raises at run time                                      | update skipped (spec `scatter`); for `select_scatter` with a run-time index and `slice_scatter` with a run-time start, the start clamped into bounds (spec `dynamic_update_slice`) |
+| integer division by zero    | the CPU kernel raises at run time                       | implementation-defined value (spec `divide`, `remainder`)                                                                                                                          |
+| random values               | Philox or mt19937 streams seeded by `torch.manual_seed` | `rng_bit_generator` `THREE_FRY` bits drawn from the `rng_state` argument and transformed as each distribution's definition specifies                                               |
 
 ### Values and orders
 
