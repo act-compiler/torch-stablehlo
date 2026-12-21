@@ -64,6 +64,7 @@ EXPORT = {
         SpecViolationError,
         'torch.export: its symbolic_trace subgraph has no val',
     ),
+    'switch.simple': (TorchRuntimeError, 'torch.export: branches differ in dtype', EXACT),
 }
 # Jiterator ops check for a visible GPU, not their tensors' device.
 JITERATOR = {
@@ -81,10 +82,7 @@ JITERATOR = {
 # The exporter raises NotImplementedError naming what it lacks.
 EXPORTER = {
     'auto_functionalize.simple': (NI, 'a mutating custom op with no lowering and no decomposition'),
-    'cond.simple': (NI, 'an op with no lowering'),
-    'flex_gemm.simple': (NI, 'an op with no lowering'),
     'inline_asm_elementwise.simple': (NI, 'GPU assembly, which StableHLO cannot express'),
-    'invoke_quant_packed.simple': (NI, 'an op with no lowering'),
     'map.nested': (NI, 'an op with no lowering'),
     'map.simple': (NI, 'an op with no lowering'),
     'map.triple_nested': (NI, 'an op with no lowering'),
@@ -99,10 +97,6 @@ EXPORTER = {
     'scan.simple': (NI, 'an op with no lowering'),
     'sparse.mm.reduce': (NI, 'a sparse layout: StableHLO tensors are dense'),
     'sparse.sampled_addmm': (NI, 'a sparse layout: StableHLO tensors are dense'),
-    'switch.simple': (
-        (NI, TorchRuntimeError),
-        'an op with no lowering, and torch.export rejects branches that differ in dtype',
-    ),
     'to_sparse': (NI, 'a sparse layout: StableHLO tensors are dense'),
     'while_loop.simple': (
         (NI, UncapturedHigherOrderOpError),

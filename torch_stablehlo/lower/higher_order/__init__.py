@@ -1,0 +1,8 @@
+"""Higher-order ops, each following its dense implementation in `torch._higher_order_ops`.
+
+Branches are lowered to `stablehlo.if` and `stablehlo.case`.
+A wrapper op's subgraph is inlined.
+Each subgraph is lowered by `graph.call`, which threads the RNG state through it.
+"""
+
+from . import branch, inline  # noqa: F401

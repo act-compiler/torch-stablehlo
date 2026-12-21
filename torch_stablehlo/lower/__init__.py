@@ -31,6 +31,7 @@ from . import (  # noqa: F401
     custom_ops,
     elementwise,
     fft,
+    higher_order,
     index,
     linalg,
     nn,

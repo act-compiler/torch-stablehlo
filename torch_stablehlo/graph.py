@@ -1,4 +1,4 @@
-"""Lowering of the program's FX graph into `@main`.
+"""Lowering of an FX graph: the program's graph into `@main`, or a higher-order op's subgraph.
 
 `topological_order` orders the live nodes by the graph's structure alone. `lower_graph` lowers
 them at the insertion point and threads the RNG state through the random ops.
@@ -205,3 +205,11 @@ def lower_graph(B, graph, bound, outs, rng=None):
     values += [B.rng] if rng is not None else []
     B.memo, B.syms, B.rng, B.node = saved
     return values
+
+
+def call(B, a, values, rng=None):
+    """`lower_graph` of the subgraph that `get_attr` node `a` names, its placeholders bound to
+    `values`."""
+    graph = module(a).graph
+    holders = [n for n in graph.nodes if n.op == 'placeholder']
+    return lower_graph(B, graph, dict(zip(holders, values, strict=True)), results(graph), rng)
