@@ -47,6 +47,7 @@ CASES = [
         F32,
     ),
     Case('generator', generator, zeros, F32),
+    Case('dropout_eval', lambda x: torch.ops.aten.native_dropout(x, 0.5, False), zeros, F32),
 ]
 # Random ops that the exporter or `torch.export` rejects
 UNSUPPORTED = [

@@ -6,7 +6,7 @@ The ops cover flash, efficient, CPU flash, and overrideable attention.
 import torch
 from torch.export import Dim
 
-from tests.harness import F32, Case, cases, inputs
+from tests.harness import F32, Case, cases, inputs, xfail
 
 # Heads-first query and key shapes
 Q, KV = (2, 4, 12, 16), (2, 4, 20, 16)
@@ -18,10 +18,10 @@ CU = tuple(torch.tensor(c, dtype=torch.int32) for c in ((0, 5, 5, 12), (0, 6, 9,
 ALL = [True] * 4
 
 
-def flash(g, q, k, v, causal=False):
-    out = torch.ops.aten._scaled_dot_product_flash_attention(q, k, v, 0.0, causal)
+def flash(g, q, k, v, p=0.0, causal=False):
+    out = torch.ops.aten._scaled_dot_product_flash_attention(q, k, v, p, causal)
     return torch.ops.aten._scaled_dot_product_flash_attention_backward(
-        g, q, k, v, *out[:6], 0.0, causal, *out[6:8]
+        g, q, k, v, *out[:6], p, causal, *out[6:8]
     )
 
 
@@ -34,11 +34,11 @@ def flash_cpu_scale(g, q, k, v, mask):
     )
 
 
-def efficient(g, q, k, v, bias):
+def efficient(g, q, k, v, bias, p=0.0):
     """The efficient attention gradients, including the bias gradient."""
-    out = torch.ops.aten._scaled_dot_product_efficient_attention(q, k, v, bias, True, 0.0, False)
+    out = torch.ops.aten._scaled_dot_product_efficient_attention(q, k, v, bias, True, p, False)
     grads = torch.ops.aten._scaled_dot_product_efficient_attention_backward(
-        g, q, k, v, bias, *out, 0.0, ALL, False
+        g, q, k, v, bias, *out, p, ALL, False
     )
     return tuple(x for x in grads if x is not None)
 
@@ -62,6 +62,7 @@ def flash_raw(g, q, k, v, cq=None, ck=None, causal=False, **window):
 DENSE, BIASED = inputs(Q, Q, KV, KV), inputs(Q, Q, KV, KV, (2, 4, 12, 20))
 CASES = [
     Case('flash_cpu_scale', flash_cpu_scale, BIASED, F32),
+    Case('efficient_dropout_all', lambda *xs: efficient(*xs, p=1.0), BIASED, F32),
     Case('overrideable', overrideable, BIASED, F32),
     Case(
         'flash_raw_varlen',
@@ -92,6 +93,14 @@ DYNAMIC = [
         BIASED,
         F32,
         shapes=({2: S}, {2: S}, None, None, {2: S}),
+    ),
+    Case(
+        'flash_dropout',
+        lambda *xs: flash(*xs, p=0.3),
+        DENSE,
+        F32,
+        marks=xfail(NotImplementedError, '`rng_bit_generator` needs a static shape'),
+        shapes=({0: N}, {0: N}, {0: N}, {0: N}),
     ),
 ]
 

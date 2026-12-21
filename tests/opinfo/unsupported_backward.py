@@ -106,7 +106,6 @@ UNSUPPORTED = (
                 'special.log_ndtr',
                 'special.ndtri',
                 'to_sparse',
-                'torch.ops.aten._flash_attention_forward',
                 'triangular_solve',
             ),
             'an op with no lowering',
@@ -295,16 +294,6 @@ if DEVICE == 'cuda':
     UNSUPPORTED['torch.ops.aten._scaled_dot_product_flash_attention_for_cpu'] = [
         (NI, 'PyTorch: the op has only a CPU kernel')
     ]
-    UNSUPPORTED |= entries(
-        NI,
-        {
-            'nn.functional.dropout': 'an op with no lowering',
-            'nn.functional.multi_head_attention_forward': 'an op with no lowering',
-            'nn.functional.scaled_dot_product_attention': (
-                'samples with dropout, whose lowering is not yet implemented'
-            ),
-        },
-    )
 UNSUPPORTED = {
     'joint': UNSUPPORTED | JOINT,
     'step': UNSUPPORTED | STEP,

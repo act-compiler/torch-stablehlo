@@ -18,6 +18,7 @@ TORCH_DECOMP_OPS = (
     torch.ops.aten._addmm_activation.default,
     torch.ops.aten.addmm.dtype,
     torch.ops.aten._batch_norm_no_update.default,
+    torch.ops.aten._fused_dropout.default,
     torch.ops.aten.batch_norm_backward.default,
     torch.ops.aten.native_batch_norm.default,
     torch.ops.aten.rrelu_with_noise_backward.default,

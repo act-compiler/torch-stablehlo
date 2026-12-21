@@ -14,6 +14,7 @@ from .. import lowers
 from ..index.gather import rows_at
 from ..index.sizes import numel
 from ..linalg.matmul import dot
+from ..random.draws import dropout
 from ..values import iota
 from .assumed import assumed, debug_mask
 from .norm import outs
@@ -42,10 +43,13 @@ def attend(
     scale=None,
     gqa=False,
     masks=(),
+    efficient=False,
 ):
-    """The SDPA math backend in the opmath type: the output, the scores, and the probabilities."""
-    if dropout_p:
-        raise NotImplementedError(f'{B.node.target} with dropout_p > 0 is not supported.')
+    """The SDPA math backend in the opmath type: the output, the scores, and the probabilities.
+
+    The probabilities are paired with their dropout keep mask. With `efficient`, dropout 1
+    follows the memory-efficient kernel, which scales each probability by `0 * inf`.
+    """
     (qv, qs), (kv, ks), (vv, vs) = q, k, v
     rank, acc = len(qs), dtype_of(qv)
     lead = qs[:-2]
@@ -96,7 +100,13 @@ def attend(
     gone = compare_values(s, B.const(-math.inf, acc, ss), 'EQ', acc)
     masked, _ = B.reduce(gone, [last], 'min')
     p = shlo.SelectOp(B.back(masked, ss, [last]), B.const(0, acc, ss), p).result
-    return dot(p, vv, sizes, acc, [last], [rank - 2], batch), s, p
+    probs = (p, None)
+    if dropout_p == 1 and efficient:
+        p = shlo.MulOp(p, B.const(math.nan, acc, ss)).result
+    elif dropout_p:
+        dropped, drawn = dropout(B, p, dropout_p, acc)
+        probs, p = (p, drawn), dropped
+    return dot(p, vv, sizes, acc, [last], [rank - 2], batch), s, probs
 
 
 @lowers(torch.ops.aten.scaled_dot_product_attention.default)
@@ -141,6 +151,11 @@ FLASH = (
     torch.ops.aten._scaled_dot_product_flash_attention.default,
     torch.ops.aten._flash_attention_forward.default,
 )
+# Ops that run the memory-efficient kernel
+EFFICIENT = (
+    torch.ops.aten._scaled_dot_product_efficient_attention.default,
+    torch.ops.aten._efficient_attention_forward.default,
+)
 # Ops whose causal mask is bottom-right, keeping j <= i + Sk - Sq
 BOTTOM_RIGHT = (
     torch.ops.aten._scaled_dot_product_flash_attention.default,
@@ -150,6 +165,8 @@ BOTTOM_RIGHT = (
 # Variant arguments: varlen offsets, used keys, pages, windows, and ALiBi slopes
 VARIANT = ('cum_seq_q', 'cu_seqlens_q', 'seqused_k', 'block_table')
 VARIANT += ('window_size_left', 'window_size_right', 'window_size', 'alibi_slopes')
+# Each dropout RNG state result, and the state word it stores
+SEED = {'rng_state': 0, 'philox_seed': 0, 'unused': 1, 'philox_offset': 1}
 
 
 def schema_args(node):
@@ -194,7 +211,7 @@ def padded_lse(B, lse, xs, sizes):
 
 @lowers(*FUSED, *QUANTIZED)
 def fused(B, node, *inputs, **options):
-    """The SDPA math backend, with the row logsumexps and any debug mask."""
+    """The SDPA math backend, with the row logsumexps, the dropout RNG state, and any debug mask."""
     args = schema_args(node)
     q, k, v = args['query'], args['key'], args['value']
     mask = next((args[n] for n in ('attn_mask', 'attn_bias', 'bias') if n in args), None)
@@ -233,6 +250,7 @@ def fused(B, node, *inputs, **options):
     # The debug mask, the last result, when declared
     names = [r.name for r in node.target._schema.returns]
     extra = [B.out(node, len(names) - 1)] if assumed(B, node, args, swap) else []
+    state = B.rng if args['dropout_p'] else None
 
     def body():
         given = [lay(x, B.v(x)) if varied else (B.v(x), B.shape(x)) for x in (q, k, v)]
@@ -247,7 +265,10 @@ def fused(B, node, *inputs, **options):
         ss = [*qs[:-1], ks[-2]]
         kept = variant_masks(B, args, ss, cq, kcu) if varied else ()
         dropout_p, scale = args['dropout_p'], args['scale']
-        out, s, probs = attend(B, *qkv, sizes, mask, causal, dropout_p, scale, True, kept)
+        efficient = node.target in EFFICIENT
+        out, s, probs = attend(
+            B, *qkv, sizes, mask, causal, dropout_p, scale, True, kept, efficient
+        )
         final = lambda: B.reshape(flip(out), os)
         mapped = lambda: [debug_mask(B, probs, ss, ms) for ms, _ in extra]
         if len(results) == 1:
@@ -272,17 +293,25 @@ def fused(B, node, *inputs, **options):
     ends = range(len(results), len(names) - len(extra))
     return (
         *computed[: len(results)],
-        *[rest(B, node, i) for i in ends],
+        *[rest(B, node, i, names[i], state) for i in ends],
         *computed[len(results) :],
     )
 
 
-def rest(B, node, i):
-    """Result `i` of `node` after the computed ones: a size, or zeros."""
+def rest(B, node, i, name, state):
+    """Result `i` of `node` after the computed ones: the dropout RNG state, a size, or zeros."""
     val = node.meta['val'][i]
     if val is None:
         return None
     if not isinstance(val, torch.Tensor):
         return B.sized(size(val))
     sizes, dtype = B.out(node, i)
-    return B.const(0, dtype, sizes)
+    # A seed or offset is the RNG state before the draw, or zeros without dropout.
+    if name not in SEED or state is None:
+        return B.const(0, dtype, sizes)
+    # A 2-word result takes the whole state, and any other result one word.
+    if sizes != [2]:
+        state = B.reshape(B.slice_dim(state, 0, SEED[name], SEED[name] + 1), sizes)
+    if dtype == torch.uint64:
+        return state
+    return shlo.BitcastConvertOp(tensor_type(sizes, dtype), state).result

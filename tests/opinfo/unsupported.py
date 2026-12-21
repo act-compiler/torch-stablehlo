@@ -157,7 +157,6 @@ EXPORTER = {
     'matrix_exp': (NI, 'an op with no lowering'),
     'max_pool2d_with_indices_backward': (NI, 'an op with no lowering'),
     'multinomial': (NI, 'an op with no lowering'),
-    'nn.functional.dropout': (NI, 'an op with no lowering'),
     'nn.functional.fractional_max_pool2d': (NI, 'an op with no lowering'),
     'nn.functional.fractional_max_pool3d': (NI, 'an op with no lowering'),
     'nn.functional.grid_sample': (NI, 'an op with no lowering'),
@@ -169,11 +168,6 @@ EXPORTER = {
     'nn.functional.linear_cross_entropy.chunked_none': (
         NI,
         'a torch_nn custom op with no lowering and no decomposition',
-    ),
-    'nn.functional.multi_head_attention_forward': (NI, 'an op with no lowering'),
-    'nn.functional.scaled_dot_product_attention': (
-        NI,
-        'samples with dropout, whose lowering is not yet implemented',
     ),
     'nn.functional.upsample_bilinear': (NI, 'an op with no lowering'),
     'norm.nuc': (NI, 'an op with no lowering'),
@@ -222,10 +216,6 @@ EXPORTER = {
         'an op with no lowering, and torch.export rejects branches that differ in dtype',
     ),
     'to_sparse': (NI, 'a sparse layout: StableHLO tensors are dense'),
-    'torch.ops.aten._flash_attention_forward': (
-        NI,
-        'samples with dropout, whose lowering is not yet implemented',
-    ),
     'triangular_solve': (NI, 'an op with no lowering'),
     'while_loop.simple': (
         (NI, UncapturedHigherOrderOpError),
