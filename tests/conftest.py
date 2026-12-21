@@ -93,7 +93,10 @@ class Hashes:
             text = '\n'.join(self.texts)
             digest = hashlib.sha256(text.encode()).hexdigest() if self.texts else '-'
             lowered = ','.join(sorted(map(self.name, self.lowerings.seen))) or '-'
-            self.lines.append(f'{item.nodeid}\t{digest}\t{lowered}\n')
+            # The test id without xdist's `@<group>` suffix
+            group = item.get_closest_marker('xdist_group')
+            nodeid = item.nodeid.removesuffix(f'@{group.args[0]}') if group else item.nodeid
+            self.lines.append(f'{nodeid}\t{digest}\t{lowered}\n')
 
     def pytest_sessionfinish(self, session):
         # A worker hands its lines to the controller, which checks them all.
