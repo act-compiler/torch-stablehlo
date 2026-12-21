@@ -1,5 +1,6 @@
 """How a custom op is exported: a registered decomposition takes precedence over a Python
-CompositeExplicitAutograd kernel. Export raises for an op with neither."""
+CompositeExplicitAutograd kernel and a custom-op decomposition. Export raises for an op with none
+of them."""
 
 import functools
 import re
@@ -212,7 +213,7 @@ def test_composite_explicit_autograd_mutating(recwarn):
 @pytest.mark.xfail(
     strict=True,
     raises=NotImplementedError,
-    reason='no registered decomposition',
+    reason='no registered decomposition and no custom-op decomposition',
 )
 @pytest.mark.parametrize(
     'fn',
@@ -227,7 +228,8 @@ def test_unmapped(fn):
 def test_unmapped_hint():
     hint = (
         'custom_ops.unmapped_into.default (register its decomposition with '
-        'torch._decomp.register_decomposition)'
+        'torch._decomp.register_decomposition, or add a custom-op decomposition under '
+        'torch_stablehlo.lower.custom_ops)'
     )
     with pytest.raises(NotImplementedError, match=re.escape(hint)):
         run_on_device(Fn(unmapped_into).eval(), (X,))

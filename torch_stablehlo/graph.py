@@ -88,10 +88,13 @@ def topological_order(graph, outs):
 
 
 def named(target):
-    """`target` as the missing-lowering error names it: a non-ATen op is followed by how to give
-    it a decomposition."""
+    """`target` as the missing-lowering error names it: a non-ATen op is followed by two ways to
+    give it a decomposition."""
     if isinstance(target, torch._ops.OpOverload) and target.namespace not in ('aten', 'prims'):
-        return f'{target} (register its decomposition with torch._decomp.register_decomposition)'
+        return (
+            f'{target} (register its decomposition with torch._decomp.register_decomposition, '
+            'or add a custom-op decomposition under torch_stablehlo.lower.custom_ops)'
+        )
     return target
 
 

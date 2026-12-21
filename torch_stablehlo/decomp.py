@@ -13,7 +13,7 @@ from torch.fx.experimental.proxy_tensor import ProxyTorchDispatchMode
 from . import lower
 from .assume import assume
 from .builder import opmath
-from .lower import optim, quantized
+from .lower import custom_ops, optim, quantized
 
 # Ops outside the default table that PyTorch decomposes in `torch._decomp`
 TORCH_DECOMP_OPS = (
@@ -118,8 +118,9 @@ def has_cia_kernel(op):
 def resolve_decomposition(op, own):
     """The decomposition of non-ATen op `op`, or None.
 
-    It is its registered decomposition, else its Python CompositeExplicitAutograd kernel in `own`.
-    A registered decomposition issues a warning.
+    It is its registered decomposition, else its Python CompositeExplicitAutograd kernel in `own`,
+    else the exporter's custom-op decomposition when `op` has no CIA kernel. A registered or
+    custom-op decomposition issues a warning.
     """
     if (fn := torch._decomp.decomposition_table.get(op)) is not None:
         # Its module and qualified name, else its type's, as for a `functools.partial`
@@ -129,7 +130,12 @@ def resolve_decomposition(op, own):
             f'by its registered decomposition {named.__module__}.{named.__qualname__}',
         )
         return fn
-    return own.get(op)
+    if op in own:
+        return own[op]
+    if has_cia_kernel(op) or (row := custom_ops.decomposition(op)) is None:
+        return None
+    assume(op.name(), f'by the custom-op decomposition {row.form}, as of {row.release}')
+    return row.fn
 
 
 @contextlib.contextmanager

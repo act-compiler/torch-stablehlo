@@ -16,6 +16,7 @@ def lowers(*targets):
 
 
 from . import (  # noqa: F401
+    custom_ops,
     elementwise,
     fft,
     index,
