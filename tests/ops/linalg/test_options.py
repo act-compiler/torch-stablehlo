@@ -1,7 +1,7 @@
 """Factorization options that OpInfo lacks, and `addmm` without its bias term.
 
 The cases cover R alone, values alone, full matrices, tolerances, no pivoting, and pivots alone.
-They also cover Hermitian LDL and a right-hand side with no columns.
+They also cover Hermitian LDL and the smallest sizes.
 """
 
 import torch
@@ -25,6 +25,12 @@ CASES = [
         'lu_unpack_pivots',
         lambda x: torch.lu_unpack(*torch.linalg.lu_factor(x), unpack_data=False),
         inputs((4, 4)),
+        F32,
+    ),
+    Case(
+        'matrix_exp_small',
+        lambda a, b: (torch.linalg.matrix_exp(a), torch.linalg.matrix_exp(b)),
+        inputs((0, 0), (1, 1)),
         F32,
     ),
     Case(
