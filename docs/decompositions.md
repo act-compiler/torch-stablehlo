@@ -8,7 +8,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
   - `_stack` by `torch._refs.stack`, and `out_dtype` by `out_dtype_dense`.
   - `decomp.table`: each functional `_foreach_*` op by its ATen `CompositeExplicitAutograd` kernel, which applies the op to each tensor, and `_foreach_zero` as `zeros_like` of each tensor.
   - `optim.DECOMPOSITIONS` and `optim.INPLACE`: the `_fused_*` optimizer steps and the gradient scaler's ops, as [Optimizer steps](#optimizer-steps) describes.
-  - `quantized.DECOMPOSITIONS`: replaces the Python kernels of four `quantized_decomposed` ops, as [Quantized ops](#quantized-ops) describes.
+  - `quantized.DECOMPOSITIONS`: replaces the Python kernels of four `quantized_decomposed` ops, and defines ATen's `quantize_per_tensor`, as [Quantized ops](#quantized-ops) describes.
 - An entry also applies to an op that has a `CompositeImplicitAutograd` (CIA) kernel as well as a CPU or CUDA kernel, such as `silu_backward`, which `run_decompositions` would otherwise preserve.
 - Every other op is decomposed by PyTorch's own decomposition, in the dtypes that it specifies, such as `mse_loss` in f32 by `pw_cast_for_opmath`.
 - Each row below lists the ops that remain after `decompose` in a program that calls the op, leaving out `getitem` and the runtime asserts.
@@ -260,6 +260,9 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
   - `.tensor2` leaves out the `_quant_min_max_bounds_check` of its `item()` bounds, the one-element checks of its scale and zero point, and its f32 input check.
   - `quantize_per_channel_group` leaves out its NaN check and its argument checks, which PyTorch's own implementation runs during `torch.export`.
 - A `.tensor` overload reads its scale and zero point by `_local_scalar_dense`, as the `item()` call of its Python implementation does.
+- ATen's `quantize_per_tensor` and `.tensor_qparams` with a quantized dtype run `qint.per_tensor`: the quantize op of `quantized_decomposed`, then its dequantize op, in the integer dtype and range of the quantized dtype.
+  - Ranges: `qint8` [-128, 127], `quint8` [0, 255], `qint32` [-2^31, 2^31 - 1], `quint4x2` [0, 15], `quint2x4` [0, 3].
+- `dequantize.self` of the float tensor that `qint.per_tensor` returns is lowered to a `convert` to f32, as ATen's `dequantize` of a float tensor does.
 
 | op                                                                  | decomposes to                                                                                                                                         |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -276,3 +279,4 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `quantized_decomposed.quantize_per_channel_group`                   | `_to_copy`, `add.Tensor`, `clamp`, `mul.Tensor`, `reciprocal`, `round`, `view`                                                                        |
 | `quantized_decomposed.fake_quant_per_channel`                       | `_to_copy`, `add.Tensor`, `clamp`, `mul.Tensor`, `reciprocal`, `round`, `sub.Tensor`, `unsqueeze`                                                     |
 | `quantized_decomposed.convert_element_type.no_fuse`                 | `prims.convert_element_type`                                                                                                                          |
+| `quantize_per_tensor`, `.tensor_qparams` with a quantized dtype     | assumption: its dequantized f32 value, by the ops of `quantized_decomposed.quantize_per_tensor` and `dequantize_per_tensor`                           |
