@@ -243,7 +243,7 @@ def decompose(ep):
     """`ep` decomposed to Core ATen, preserving each op that has a lowering.
 
     It runs `run_decompositions` with `table`, the `custom_op_decompositions` of the non-ATen ops,
-    and `optim.INPLACE` for in-place optimizer ops.
+    and `optim.INPLACE` for in-place optimizer ops, then `custom_ops.rewrite_targets`.
     """
     with custom_op_decompositions(ep) as own, contextlib.ExitStack() as stack:
         entries = table(own)
@@ -251,4 +251,4 @@ def decompose(ep):
             stack.enter_context(override_proxy_mode(op, entries[op]))
         for op, fn in optim.INPLACE.items():
             stack.enter_context(override_cia_kernel(op, fn))
-        return ep.run_decompositions(entries)
+        return custom_ops.rewrite_targets(ep.run_decompositions(entries))
