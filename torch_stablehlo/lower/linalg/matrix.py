@@ -1,13 +1,55 @@
-"""Matrix helpers shared by the factorizations: masks."""
+"""Matrix helpers shared by the factorizations: loops, dynamic slices, and masks."""
 
-from ...builder import dtype_of, shape_of, shlo
+from ...builder import dtype_of, shape_of, shlo, static
 from ...compare import compare_values
 from ...dtypes import I64
-from ..values import conj, iota, select, sub, transposed
+from ..values import add, conj, iota, loop, select, sub, transposed
 
 
 def cmp(a, b, direction):
     return compare_values(a, b, direction, dtype_of(a))
+
+
+def fori_loop(B, n, state, body):
+    """Run `state = body(j, *state)` for i64 scalar `j` in `0..n-1`, returning the final state."""
+    if n == 0:
+        return list(state)
+    stop, one = B.const(n, I64), B.const(1, I64)
+    out = loop(
+        B,
+        [B.const(0, I64), *state],
+        lambda j, *s: [cmp(j, stop, 'LT')],
+        lambda j, *s: [add(j, one), *body(j, *s)],
+    )
+    return list(out[1:])
+
+
+# Slices along one dim at a loop index
+def take(B, x, j, dim):
+    """Select index `j` of `x` along `dim`, dropping that dim."""
+    xs = shape_of(x)
+    sizes = [1 if d == dim else s for d, s in enumerate(xs)]
+    if static(xs):
+        zero = B.const(0, I64)
+        starts = [j if d == dim else zero for d in range(len(xs))]
+        line = shlo.DynamicSliceOp(x, starts, sizes).result
+    else:
+        line = B.window(x, dim, j, 1, sizes)
+    return B.reshape(line, xs[:dim] + xs[dim + 1 :])
+
+
+def put(B, x, v, j, dim):
+    """Return `x` with `v` written at index `j` along `dim`."""
+    xs = shape_of(x)
+    zero = B.const(0, I64)
+    starts = [j if d == dim else zero for d in range(len(xs))]
+    one = [1 if d == dim else s for d, s in enumerate(xs)]
+    return shlo.DynamicUpdateSliceOp(x, B.reshape(v, one), starts).result
+
+
+def lift(B, v, xs, dim):
+    """Broadcast `v`, of shape `xs` without `dim`, to `xs` along `dim`."""
+    return B.back(v, xs, [dim])
 
 
 def total(B, x, dims):
@@ -49,6 +91,15 @@ def unit_diagonal(B, x):
     r = len(xs)
     on = cmp(iota(B, xs, r - 2), iota(B, xs, r - 1), 'EQ')
     return select(on, B.const(1, dtype_of(x), xs), x)
+
+
+def top_left(B, x, rows, cols):
+    """The leading `rows` by `cols` block of `x`."""
+    xs = shape_of(x)
+    if not static(xs):
+        r = len(xs)
+        return B.slice_dim(B.slice_dim(x, r - 2, 0, rows), r - 1, 0, cols)
+    return shlo.SliceOp(x, [0] * len(xs), [*xs[:-2], rows, cols], [1] * len(xs)).result
 
 
 def batched(B, x, batch):

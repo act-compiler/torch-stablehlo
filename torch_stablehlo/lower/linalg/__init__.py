@@ -1,4 +1,4 @@
-"""Linear algebra lowerings: contractions, the Cholesky factorization, and triangular solves."""
+"""Linear algebra lowerings: contractions, and factorizations as `stablehlo.while` loops."""
 
 from . import (  # noqa: F401
     cholesky,
@@ -6,6 +6,7 @@ from . import (  # noqa: F401
     jacobi,
     matmul,
     matrix,
+    qr,
     scaled,
     scaled_grouped,
 )

@@ -12,7 +12,7 @@ This page lists the ops that `torch_stablehlo.lower.LOWER` lowers, the PyTorch d
   - A PyTorch Python symbol, such as `torch._refs.add` or a `torch._decomp.decompositions` entry.
   - "ATen kernel" or "ATen composite" for an op with no `_refs` or `_decomp` definition, naming the ATen function where it is not the op's own.
   - A name after the first in a cell shares the first name's namespace.
-  - A LAPACK routine is named by its double-precision name.
+  - A LAPACK routine is named by its double-precision name, such as `dgeqrf`.
   - `assumption: <basis>` marks a choice where PyTorch leaves the behavior undefined, and `<basis>` names what the choice follows.
   - `export` warns of each assumption that it makes with a `UserWarning` of the form `<what>: <choice>`, where `<what>` names the op, argument, or dtype.
 - **StableHLO**: the StableHLO or CHLO op of a one-to-one lowering, else the formula that the graph computes.
@@ -572,8 +572,10 @@ Module: `torch_stablehlo.lower.random.sampling`.
 
 Module: `torch_stablehlo.lower.linalg`.
 
+- QR is a `stablehlo.while` loop over columns, in the input dtype, following the steps of the named LAPACK routine.
 - Cholesky is one `stablehlo.cholesky`.
 - `trsm(a, b)` is a `stablehlo.triangular_solve` that reads only `a`'s triangle.
+- For a complex input, QR and `ormqr` follow the steps of LAPACK's z-routine, with conjugate transposes.
 - Cholesky also accepts a complex input.
 
 ### Contractions
@@ -610,7 +612,7 @@ Module: `torch_stablehlo.lower.linalg`.
 - Each K reads its group's scales.
 - An fp4 operand is unpacked along K, the low nibble of each byte first.
 
-### Cholesky and triangular solves
+### Cholesky, triangular, and QR
 
 | op                                         | definition                          | StableHLO                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -619,3 +621,7 @@ Module: `torch_stablehlo.lower.linalg`.
 | `cholesky_inverse`                         | ATen kernel, `dpotri`               | `cholesky_solve` of the identity                                                                                                                                    |
 | `triangular_solve`                         | ATen kernel, `dtrtrs`               | `trsm`, also returning `a` broadcast as the second result                                                                                                           |
 | `linalg_solve_triangular`                  | ATen kernel, `dtrsm`                | `trsm`, from the left or the right                                                                                                                                  |
+| `geqrf`                                    | ATen kernel, `dgeqrf`               | a Householder reflection per column: `beta = -sign(alpha) * norm` as in `dlarfg`, and `H = I - tau v v^H` applied as in `dlarf`                                     |
+| `linalg_householder_product`               | ATen kernel, `dorgqr`               | `H_0 H_1 ...` applied to the identity                                                                                                                               |
+| `ormqr`                                    | ATen kernel, `dormqr`               | the reflectors applied to `other` from the left or the right, transposed if requested                                                                               |
+| `linalg_qr`                                | ATen composite                      | `geqrf`, with `R` its upper triangle and `Q` built from the reflectors; `reduced`, `complete`, or `r` mode                                                          |
