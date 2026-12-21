@@ -3,6 +3,7 @@
 import pytest
 import torch
 from torch import nn
+from torch._higher_order_ops.while_loop import while_loop
 from torch.export import Dim
 from torch.export.experimental import _export_forward_backward
 
@@ -47,6 +48,30 @@ def test_joint(net):
     with torch.device(DEVICE):
         module, x = Loss(make()), torch.randn(shape)
     joint(module, (x,), (sizes,))
+
+
+class Looped(nn.Module):
+    """Three steps of `x = tanh(x @ weight)`."""
+
+    def __init__(self):
+        super().__init__()
+        self.weight = nn.Parameter(torch.randn(4, 4))
+
+    def forward(self, x):
+        def body(i, x):
+            return i + 1, (x @ self.weight).tanh()
+
+        return while_loop(lambda i, x: i < 3, body, (torch.tensor(0), x))[1]
+
+
+def test_while_loop():
+    # Its step count is a data-dependent size, which no consumer pass bounds.
+    with torch.device(DEVICE):
+        ep = torch.export.export(Loss(Looped()), (torch.randn(3, 4),))
+    assert [(r.name, r.kind, r.shape) for r in export(_export_forward_backward(ep)).results] == [
+        ('output0', 'loss', ()),
+        ('net.weight', 'parameter_gradient', (4, 4)),
+    ]
 
 
 class Scaled(nn.Module):

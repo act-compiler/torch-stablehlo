@@ -65,6 +65,11 @@ EXPORT = {
         'torch.export: its symbolic_trace subgraph has no val',
     ),
     'switch.simple': (TorchRuntimeError, 'torch.export: branches differ in dtype', EXACT),
+    'while_loop.simple': (
+        UncapturedHigherOrderOpError,
+        'torch.export: the body changes the carry dtype',
+        EXACT,
+    ),
 }
 # Jiterator ops check for a visible GPU, not their tensors' device.
 JITERATOR = {
@@ -83,9 +88,6 @@ JITERATOR = {
 EXPORTER = {
     'auto_functionalize.simple': (NI, 'a mutating custom op with no lowering and no decomposition'),
     'inline_asm_elementwise.simple': (NI, 'GPU assembly, which StableHLO cannot express'),
-    'map.nested': (NI, 'an op with no lowering'),
-    'map.simple': (NI, 'an op with no lowering'),
-    'map.triple_nested': (NI, 'an op with no lowering'),
     'nn.functional.linear_cross_entropy.chunked': (
         NI,
         'a torch_nn custom op with no lowering and no decomposition',
@@ -94,22 +96,17 @@ EXPORTER = {
         NI,
         'a torch_nn custom op with no lowering and no decomposition',
     ),
-    'scan.simple': (NI, 'an op with no lowering'),
     'sparse.mm.reduce': (NI, 'a sparse layout: StableHLO tensors are dense'),
     'sparse.sampled_addmm': (NI, 'a sparse layout: StableHLO tensors are dense'),
     'to_sparse': (NI, 'a sparse layout: StableHLO tensors are dense'),
-    'while_loop.simple': (
-        (NI, UncapturedHigherOrderOpError),
-        'an op with no lowering, and torch.export rejects a body that changes the carry dtype',
-    ),
-    'while_loop_stack_output.simple': (
-        (NI, UncapturedHigherOrderOpError),
-        'an op with no lowering, and torch.export rejects an integer carry',
-    ),
 }
-# `bounded_dynamism` finds no bound for a dimension.
+# `bounded_dynamism` finds no bound for a dimension, or torch.export rejects the program.
 CONSUMER = {
     'bincount': (NI, 'bounded_dynamism: no bound for a data-dependent size'),
+    'while_loop_stack_output.simple': (
+        (NI, UncapturedHigherOrderOpError),
+        'bounded_dynamism: no bound for a step count, and torch.export rejects an integer carry',
+    ),
 }
 # OpInfo's own samples raise before any export.
 SAMPLES = {
