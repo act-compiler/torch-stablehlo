@@ -6,7 +6,7 @@ import torch.distributed as dist
 import torch.distributed._functional_collectives as funcol
 from torch.export import Dim
 
-from tests.harness import F32, I64_ONLY, Case, Fn, inputs, ints, run_on_device
+from tests.harness import F32, I64_ONLY, Case, Fn, inputs, ints, randn, run_on_device
 
 REDUCE = [
     Case(
@@ -52,11 +52,57 @@ REDUCE = [
         dtypes=F32,
     ),
 ]
+MOVE = [
+    Case(
+        'all_gather_0d',
+        lambda a: funcol.all_gather_tensor(a, 0, dist.group.WORLD),
+        lambda d: (randn(1).reshape(()).to(d),),
+        dtypes=F32,
+    ),
+    Case(
+        'all_gather_coalesced',
+        lambda a, b: funcol.all_gather_into_tensor_coalesced([a, b], dist.group.WORLD),
+        inputs((2, 3), (5,)),
+        dtypes=F32,
+    ),
+    Case(
+        'all_gather_autograd',
+        lambda a: torch.ops._c10d_functional_autograd.all_gather_into_tensor(
+            a, dist.get_world_size(), dist.group.WORLD.group_name
+        ),
+        inputs((2, 3)),
+        dtypes=F32,
+    ),
+    Case(
+        'all_to_all_autograd',
+        lambda a: torch.ops._c10d_functional_autograd.all_to_all_single(
+            a, [2] * dist.get_world_size(), [2] * dist.get_world_size(), dist.group.WORLD.group_name
+        ),
+        inputs((8, 3)),
+        dtypes=F32,
+    ),
+    Case(
+        'shard_dim_alltoall',
+        lambda a: torch.ops._dtensor.shard_dim_alltoall(a, 0, -1, dist.group.WORLD.group_name),
+        inputs((2, 8)),
+        dtypes=F32,
+    ),
+    Case(
+        'broadcast',
+        lambda a: funcol.broadcast(a, 2, dist.group.WORLD),
+        inputs((8, 3)),
+        dtypes=F32,
+    ),
+]
 
 
 @pytest.mark.parametrize(
     'case,dtype',
-    [pytest.param(c, d, id=f'{c}-{str(d)[6:]}', marks=c.marks) for c in REDUCE for d in c.dtypes],
+    [
+        pytest.param(c, d, id=f'{c}-{str(d)[6:]}', marks=c.marks)
+        for c in (*REDUCE, *MOVE)
+        for d in c.dtypes
+    ],
 )
 def test_collective(world, case, dtype):
     shapes = None if case.shapes is None else (case.shapes,)
