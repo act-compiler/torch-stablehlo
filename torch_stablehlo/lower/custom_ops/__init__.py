@@ -24,9 +24,10 @@ class Decomposition:
 
 
 # Imported after `Decomposition`, which each module uses
-from . import hub, sglang, vllm
+from . import flash_attn, hub, sglang, vllm
 
 DECOMPOSITIONS = {
+    **flash_attn.DECOMPOSITIONS,
     **vllm.DECOMPOSITIONS,
     **sglang.DECOMPOSITIONS,
     **hub.DECOMPOSITIONS,
