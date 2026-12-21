@@ -1,4 +1,4 @@
-"""Resampling: nearest and antialiased upsampling."""
+"""Resampling: nearest and antialiased upsampling, and grid sampling."""
 
 import torch
 import torch.nn.functional as F
@@ -23,6 +23,22 @@ CASES = [
         lambda x: F.interpolate(x, mode='lanczos', antialias=True, scale_factor=(1.5, 0.5)),
         inputs((2, 3, 6, 10)),
         F32,
+    ),
+    # The CPU fallback op, called directly
+    Case(
+        'grid_sampler_2d_fallback',
+        lambda x, g: torch.ops.aten._grid_sampler_2d_cpu_fallback(x, g, 0, 1, True),
+        inputs((2, 3, 5, 5), (2, 4, 4, 2)),
+        (torch.float16,),
+    ),
+    *(
+        Case(
+            f'grid_sample_{mode}',
+            lambda x, g, mode=mode: F.grid_sample(x, g, mode=mode, align_corners=False),
+            inputs((2, 3, 5, 5), (2, 4, 4, 2)),
+            F32,
+        )
+        for mode in ('nearest', 'bicubic')
     ),
 ]
 
