@@ -8,6 +8,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
   - `_stack` by `torch._refs.stack`, and `out_dtype` by `out_dtype_dense`.
   - `decomp.table`: each functional `_foreach_*` op by its ATen `CompositeExplicitAutograd` kernel, which applies the op to each tensor, and `_foreach_zero` as `zeros_like` of each tensor.
   - `optim.DECOMPOSITIONS` and `optim.INPLACE`: the `_fused_*` optimizer steps and the gradient scaler's ops, as [Optimizer steps](#optimizer-steps) describes.
+  - `quantized.DECOMPOSITIONS`: replaces the Python kernels of four `quantized_decomposed` ops, as [Quantized ops](#quantized-ops) describes.
 - An entry also applies to an op that has a `CompositeImplicitAutograd` (CIA) kernel as well as a CPU or CUDA kernel, such as `silu_backward`, which `run_decompositions` would otherwise preserve.
 - Every other op is decomposed by PyTorch's own decomposition, in the dtypes that it specifies, such as `mse_loss` in f32 by `pw_cast_for_opmath`.
 - Each row below lists the ops that remain after `decompose` in a program that calls the op, leaving out `getitem` and the runtime asserts.
@@ -244,3 +245,34 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `_fused_adagrad`                            | ATen kernel `adagrad_math` | `s = s + g * g`, `p - lr / (1 + (t - 1) * lr_decay) * g / (sqrt(s) + eps)`, with the rate `lr / (1 + (t - 1) * lr_decay)` computed in f64 and rounded once                                                                                                                                                                                            |
 | `_amp_foreach_non_finite_check_and_unscale` | ATen kernel                | in the gradient's computation dtype: each gradient times `inv_scale`, rounded once; `found_inf` set to 1 if a gradient contains an infinity or a NaN, else as given                                                                                                                                                                                   |
 | `_amp_update_scale`                         | ATen kernel                | a nonzero `found_inf` gives `scale * backoff_factor` and a count of 0; the `growth_interval`-th step without one gives `scale * growth_factor`, unless that is infinite, and a count of 0; any other step keeps the scale and adds 1 to the count; each product is computed in f64 and rounded to the scale's dtype                                   |
+
+## Quantized ops
+
+`torch_stablehlo.lower.quantized` decomposes the quantization ops.
+
+- The ops in a program quantized with PT2E (PyTorch 2 Export) quantization come from PyTorch's `quantized_decomposed` namespace.
+- A `quantized_decomposed` op is decomposed by its Python `CompositeExplicitAutograd` kernel.
+- `choose_qparams.tensor` and `choose_qparams_symmetric.tensor` run `qparams.qparams`, which follows their Python implementations.
+  - Their static checks raise at export, as in eager mode.
+  - The math of `determine_qparams` then runs without its data-dependent `check_min_max_valid` branch.
+  - No `aminmax` result fails that check: a min above the max, or an empty input, never reaches it.
+- `quantize_per_tensor.tensor2` and `quantize_per_channel_group` run `quantize.per_tensor` and `quantize.per_channel_group`, which follow their Python implementations without their checks.
+  - `.tensor2` leaves out the `_quant_min_max_bounds_check` of its `item()` bounds, the one-element checks of its scale and zero point, and its f32 input check.
+  - `quantize_per_channel_group` leaves out its NaN check and its argument checks, which PyTorch's own implementation runs during `torch.export`.
+- A `.tensor` overload reads its scale and zero point by `_local_scalar_dense`, as the `item()` call of its Python implementation does.
+
+| op                                                                  | decomposes to                                                                                                                                         |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quantized_decomposed.quantize_per_tensor`, `.tensor`, `.tensor2`   | `_to_copy`, `add.Tensor`, `clamp`, `mul.Tensor`, `round`; `.tensor` and `.tensor2` also `_local_scalar_dense`                                         |
+| `quantized_decomposed.dequantize_per_tensor`, `.tensor`, `.tensor2` | `_to_copy`, `mul.Tensor`, `sub.Tensor`; `.tensor` and `.tensor2` also `_local_scalar_dense`                                                           |
+| `quantized_decomposed.quantize_per_channel`                         | `_to_copy`, `add.Tensor`, `clamp`, `mul.Tensor`, `permute`, `reciprocal`, `round`, `view`                                                             |
+| `quantized_decomposed.dequantize_per_channel`                       | `_to_copy`, `mul.Tensor`, `permute`, `sub.Tensor`, `view`                                                                                             |
+| `quantized_decomposed.choose_qparams.tensor`                        | `_to_copy`, `amax`, `amin`, `clamp`, `div.Tensor`, `full`, `maximum`, `minimum`, `round`, `sub.Tensor`, `zeros_like`                                  |
+| `quantized_decomposed.choose_qparams_symmetric.tensor`              | `_to_copy`, `amax`, `amin`, `div.Tensor`, `full`, `maximum`, `minimum`, `neg`, `zeros_like`                                                           |
+| `quantized_decomposed.choose_qparams_per_token_asymmetric`          | `_to_copy`, `add.Tensor`, `amax`, `amin`, `clamp`, `div.Tensor`, `gt.Scalar`, `maximum`, `minimum`, `round`, `sub.Tensor`, `where.self`, `zeros_like` |
+| `quantized_decomposed.quantize_per_token`                           | `_to_copy`, `add.Tensor`, `clamp`, `mul.Tensor`, `reciprocal`, `round`                                                                                |
+| `quantized_decomposed.dequantize_per_token`                         | `_to_copy`, `mul.Tensor`, `sub.Tensor`                                                                                                                |
+| `quantized_decomposed.dequantize_per_channel_group`                 | `_to_copy`, `mul.Tensor`, `sub.Tensor`, `view`; `zeros` with no zero points                                                                           |
+| `quantized_decomposed.quantize_per_channel_group`                   | `_to_copy`, `add.Tensor`, `clamp`, `mul.Tensor`, `reciprocal`, `round`, `view`                                                                        |
+| `quantized_decomposed.fake_quant_per_channel`                       | `_to_copy`, `add.Tensor`, `clamp`, `mul.Tensor`, `reciprocal`, `round`, `sub.Tensor`, `unsqueeze`                                                     |
+| `quantized_decomposed.convert_element_type.no_fuse`                 | `prims.convert_element_type`                                                                                                                          |

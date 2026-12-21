@@ -6,12 +6,13 @@ import functools
 import torch
 from torch._export.utils import _is_preservable_cia_op
 from torch._higher_order_ops.out_dtype import out_dtype_dense
+from torch._library.custom_ops import _maybe_get_opdef
 from torch._library.utils import lookup_op
 from torch.fx.experimental.proxy_tensor import ProxyTorchDispatchMode
 
 from . import lower
 from .builder import opmath
-from .lower import optim
+from .lower import optim, quantized
 
 # Ops outside the default table that PyTorch decomposes in `torch._decomp`
 TORCH_DECOMP_OPS = (
@@ -89,6 +90,24 @@ EXTRA_DECOMPOSITIONS = {
 }
 
 
+def python_composite(op):
+    """Whether `op` has a Python CompositeExplicitAutograd kernel that `torch.library` registered
+    outside a `custom_op`, a kernel that PyTorch never traces into."""
+    schema = op._schema
+    name = schema.name.split('::')[-1] + (
+        f'.{schema.overload_name}' if schema.overload_name else ''
+    )
+    key = f'{op.namespace}/{name}/CompositeExplicitAutograd'
+    return key in torch.library._impls and _maybe_get_opdef(op) is None
+
+
+def non_aten_ops(ep):
+    """The non-ATen ops in any graph of `ep`."""
+    graphs = [m.graph for m in ep.graph_module.modules() if isinstance(m, torch.fx.GraphModule)]
+    ops = {n.target for g in graphs for n in g.nodes if isinstance(n.target, torch._ops.OpOverload)}
+    return {op for op in ops if op.namespace not in ('aten', 'prims')}
+
+
 @contextlib.contextmanager
 def override_cia_kernel(op, fn):
     """Within the context, `fn` replaces the CIA kernel of `op`."""
@@ -104,11 +123,12 @@ def override_cia_kernel(op, fn):
         op._dispatch_cache.clear()
 
 
-def table():
+def table(own=None):
     """The decomposition table, without the ops that have a lowering.
 
     It merges PyTorch's default table, `EXTRA_DECOMPOSITIONS`, `TORCH_DECOMP_OPS`, `_stack`, the
-    functional `_foreach_*` ops, `out_dtype`, and `optim.DECOMPOSITIONS`.
+    functional `_foreach_*` ops, `out_dtype`, the program's `own` entries,
+    `quantized.DECOMPOSITIONS`, and `optim.DECOMPOSITIONS`.
     """
     table = torch.export.default_decompositions()
     table.update(EXTRA_DECOMPOSITIONS)
@@ -124,6 +144,8 @@ def table():
     table.update({op: functools.partial(op._op_dk, key) for op in ops if not op._schema.is_mutable})
     # The CompositeExplicitAutograd kernel of `_foreach_zero` writes in place.
     table[torch.ops.aten._foreach_zero.default] = lambda ts: [torch.zeros_like(t) for t in ts]
+    table.update(own or {})
+    table.update(quantized.DECOMPOSITIONS)
     table.update(optim.DECOMPOSITIONS)
     for op in [op for op in table if op in lower.LOWER]:
         del table[op]
@@ -160,10 +182,14 @@ def override_proxy_mode(op, fn):
 def decompose(ep):
     """`ep` decomposed to Core ATen, preserving each op that has a lowering.
 
-    It runs `run_decompositions` with `table`, and `optim.INPLACE` for in-place optimizer ops.
+    It runs `run_decompositions` with `table`, the Python CompositeExplicitAutograd kernels of the
+    non-ATen ops, and `optim.INPLACE` for in-place optimizer ops.
     """
+    # Each op with a Python CompositeExplicitAutograd kernel is decomposed by that kernel.
+    key = torch._C.DispatchKey.CompositeExplicitAutograd
+    own = {op: functools.partial(op._op_dk, key) for op in non_aten_ops(ep) if python_composite(op)}
     with contextlib.ExitStack() as stack:
-        entries = table()
+        entries = table(own)
         for op in filter(shadowed_by_backend_kernel, entries):
             stack.enter_context(override_proxy_mode(op, entries[op]))
         for op, fn in optim.INPLACE.items():
