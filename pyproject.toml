@@ -28,7 +28,7 @@ test = [
     "transformers==5.27.0",
     "diffusers==0.43.0",
     "torchao==0.18.0",
-    "ruff==0.17.0",
+    "ruff==0.17.8",
 ]
 
 [tool.setuptools.packages.find]

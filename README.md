@@ -9,7 +9,7 @@ It is meant for projects that want StableHLO from PyTorch, now that [PyTorch/XLA
 `torch-stablehlo` needs Python 3.14 or later, PyTorch 2.14, and JAX 0.11.2.
 
 ```bash
-pip install torch==2.14.0 --index-url https://download.pytorch.org/whl/cpu
+pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
 pip install git+https://github.com/act-compiler/torch-stablehlo.git
 ```
 
@@ -182,7 +182,7 @@ python -m pytest -n auto --dist loadgroup --gpu tests
 ```
 
 The commands need the `test` extra, which the development install above includes.
-The tested versions are PyTorch 2.14.0 and JAX 0.11.2.
+The tested versions are PyTorch 2.14.1 and JAX 0.11.2.
 
 - `-n auto`: one pytest-xdist worker per core, each limited to its share of PyTorch and XLA CPU threads.
 - `--dist loadgroup`: runs each model family's tests on one worker.
