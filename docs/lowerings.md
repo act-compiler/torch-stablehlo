@@ -521,7 +521,7 @@ Module: `torch_stablehlo.lower.index`.
 
 ## Shapes, padding, and creation
 
-Module: `torch_stablehlo.lower.tensor`, with the submodules `shape`, `padding`, `create`, `bitcast`, and `scalar`.
+Module: `torch_stablehlo.lower.tensor`, with the submodules `shape`, `padding`, `create`, `window`, `bitcast`, and `scalar`.
 
 ### Views and copies
 
@@ -583,6 +583,11 @@ Module: `torch_stablehlo.lower.tensor`, with the submodules `shape`, `padding`, 
 | `linspace` step                                                                                                 | `torch._refs.linspace`                                                                                 | `step = (end - start) / (steps - 1)`, in f64 for tensor ends; for one step, `start` alone, and a tensor `start` read through f64 for a complex dtype                                                        |
 | `logspace` (`.default`, `.Tensor_Tensor`, `.Tensor_Scalar`, `.Scalar_Tensor`)                                   | `torch._refs.logspace`                                                                                 | `base ^ x` over `linspace`'s points, both in f64, rounded once; for complex ends, in the complex counterpart of the default dtype; for an integer dtype, float ends truncated and tensor ends rounded to it |
 | `range.step`, `range`                                                                                           | ATen kernel `range_out`                                                                                | `start + step * iota` in the CPU accumulate type, rounded once: f64 for f32 and f64, f32 for bf16 and f16, and i64 for integers                                                                             |
+| `bartlett_window` (`.default`, `.periodic`)                                                                     | ATen composite                                                                                         | `w = 2 k / (n - 1)`, and `2 - w` from the middle on                                                                                                                                                         |
+| `blackman_window` (`.default`, `.periodic`)                                                                     | ATen composite                                                                                         | `0.08 cos(4 w) - 0.5 cos(2 w) + 0.42` with `w = pi k / (n - 1)`                                                                                                                                             |
+| `hamming_window` (`.default`, `.periodic`, `.periodic_alpha`, `.periodic_alpha_beta`)                           | ATen composite                                                                                         | `alpha - beta cos(2 pi k / (n - 1))`                                                                                                                                                                        |
+| `kaiser_window` (`.default`, `.periodic`, `.beta`)                                                              | ATen kernel                                                                                            | `i0(beta sqrt(abs(1 - ((k - a) / a)^2))) / i0(beta)` with `a = (n - 1) / 2`, in f32 over `k` in the result dtype, rounded once                                                                              |
+| windows                                                                                                         | ATen composite                                                                                         | every window but `kaiser_window` computes bf16 and f16 in f32, rounded to the result dtype, over `k = arange(n)`; `n = length + 1`, cut to `length`, when `periodic`; all ones for a `length` below 2       |
 
 ## FFT
 
