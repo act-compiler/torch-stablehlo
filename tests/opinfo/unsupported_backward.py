@@ -34,8 +34,6 @@ UNSUPPORTED = (
         dict.fromkeys(
             (
                 'cond.simple',
-                'fft.fft',
-                'fft.ifft',
                 'invoke_quant_packed.simple',
                 'map.nested',
                 'map.simple',
@@ -99,28 +97,8 @@ UNSUPPORTED = (
 COMPLEX_SLICE = 'PyTorch: slice_scatter has no complex gradient, which its joint graph needs'
 # Joint-graph failures of ops whose step fails too, which keep the step as their method
 JOINT = {
-    'fft.fft2': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.fftn': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.hfft': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.hfft2': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.hfftn': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.ifft2': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.ifftn': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.ihfft': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.ihfft2': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.ihfftn': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.irfft': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.irfft2': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.irfftn': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.rfft': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.rfft2': [(RuntimeError, COMPLEX_SLICE)],
-    'fft.rfftn': [(RuntimeError, COMPLEX_SLICE)],
     'istft': [(RuntimeError, COMPLEX_SLICE)],
     'nn.functional.linear_cross_entropy.chunked_none': [(NI, 'an op with no lowering')],
-    'stft': [
-        (RuntimeError, COMPLEX_SLICE, (torch.float32, torch.bfloat16)),
-        (NI, 'an op with no lowering', C64),
-    ],
     'tensor_split': [
         (GuardOnDataDependentSymNode, 'torch.export: a data-dependent section count', F32),
         (
@@ -132,22 +110,6 @@ JOINT = {
     ],
 }
 STEP = {
-    'fft.fft2': [(NI, 'an op with no lowering')],
-    'fft.fftn': [(NI, 'an op with no lowering')],
-    'fft.hfft': [(NI, 'an op with no lowering')],
-    'fft.hfft2': [(NI, 'an op with no lowering')],
-    'fft.hfftn': [(NI, 'an op with no lowering')],
-    'fft.ifft2': [(NI, 'an op with no lowering')],
-    'fft.ifftn': [(NI, 'an op with no lowering')],
-    'fft.ihfft': [(NI, 'an op with no lowering')],
-    'fft.ihfft2': [(NI, 'an op with no lowering')],
-    'fft.ihfftn': [(NI, 'an op with no lowering')],
-    'fft.irfft': [(NI, 'an op with no lowering')],
-    'fft.irfft2': [(NI, 'an op with no lowering')],
-    'fft.irfftn': [(NI, 'an op with no lowering')],
-    'fft.rfft': [(NI, 'an op with no lowering')],
-    'fft.rfft2': [(NI, 'an op with no lowering')],
-    'fft.rfftn': [(NI, 'an op with no lowering')],
     'flex_attention.simple': [
         (AssertionError, 'PyTorch: make_fx rejects the tensors that its mask function captures')
     ],
@@ -158,7 +120,6 @@ STEP = {
             'PyTorch: its custom op writes an out= argument, which does not support autograd',
         )
     ],
-    'stft': [(NI, 'an op with no lowering')],
     'tensor_split': [
         (RuntimeError, 'PyTorch: make_fx cannot trace data-dependent section indices')
     ],
