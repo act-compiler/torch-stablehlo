@@ -38,13 +38,14 @@ class Ops:
 
     add, sub, mul, div = (binary(f) for f in (values.add, values.sub, values.mul, values.div))
     pow = binary(lambda a, b: shlo.PowOp(a, b).result)
+    rem = binary(lambda a, b: shlo.RemOp(a, b).result)
     neg, abs, exp, log, sqrt = (
         unary(op) for op in (shlo.NegOp, shlo.AbsOp, shlo.ExpOp, shlo.LogOp, shlo.SqrtOp)
     )
     sin, cos, log1p, expm1 = (
         unary(op) for op in (shlo.SineOp, shlo.CosineOp, shlo.Log1pOp, shlo.Expm1Op)
     )
-    lgamma, erfc = unary(chlo.LgammaOp), unary(chlo.ErfcOp)
+    acos, lgamma, erfc = (unary(op) for op in (chlo.AcosOp, chlo.LgammaOp, chlo.ErfcOp))
 
     def cmp(self, a, direction, b):
         return compare_values(self.v(a), self.v(b), direction, self.dtype)
