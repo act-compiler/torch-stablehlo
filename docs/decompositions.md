@@ -136,6 +136,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | `sinc`                                 | `div.Tensor`, `eq.Scalar`, `mul.Tensor`, `scalar_tensor`, `sin`, `where.self`                                                                                |
 | `special_entr`                         | `eq.Scalar`, `gt.Scalar`, `isnan`, `log`, `mul.Tensor`, `neg`, `scalar_tensor`, `where.self`                                                                 |
 | `special_ndtr`                         | `add.Scalar`, `erf`, `mul.Scalar`                                                                                                                            |
+| `special_log_ndtr`                     | `div.Tensor`, `erfc`, `log`, `log1p`, `lt.Scalar`, `mul.Tensor`, `neg`, `special_erfcx`, `sub.Tensor`, `where.self`                                          |
 | `special_xlog1py`                      | `eq.Scalar`, `isnan`, `log1p`, `mul.Tensor`, `scalar_tensor`, `where.self`                                                                                   |
 | `mvlgamma`                             | `add.Tensor`, `arange.start_step`, `lgamma`, `mul.Tensor`, `sum.dim_IntList`, `unsqueeze`                                                                    |
 | `clamp_min`, `clamp_max`               | `clamp`                                                                                                                                                      |
