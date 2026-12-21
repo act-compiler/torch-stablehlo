@@ -1,10 +1,52 @@
-"""Joint graphs: the names of their results."""
+"""Joint graphs: whole networks with dynamic dimensions, and the names of their results."""
 
+import pytest
 import torch
 from torch import nn
+from torch.export import Dim
 from torch.export.experimental import _export_forward_backward
 
+from tests.harness import DEVICE, joint
 from torch_stablehlo import export
+
+# A dynamic batch size within the guard of cuDNN batch norm, and dynamic spatial sizes
+N, D = Dim('n', max=1024), Dim.DYNAMIC
+
+
+class Loss(nn.Module):
+    """The sum of squares of `net` on its input."""
+
+    def __init__(self, net):
+        super().__init__()
+        self.net = net
+
+    def forward(self, x):
+        return self.net(x).square().sum()
+
+
+def cnn(stride=1):
+    return nn.Sequential(nn.Conv2d(3, 4, 3, stride, 1), nn.ReLU(), nn.MaxPool2d(2))
+
+
+# Each network, its input's shape, and its dynamic dimensions
+NETS = {
+    'cnn_sizes': (cnn, (2, 3, 8, 10), {0: N, 2: D, 3: D}),
+    'cnn_strided_sizes': (lambda: cnn(3), (2, 3, 14, 18), {0: N, 2: D, 3: D}),
+    'batch_norm_batch': (
+        lambda: nn.Sequential(nn.Conv2d(3, 4, 3), nn.BatchNorm2d(4), nn.Tanh()),
+        (2, 3, 8, 8),
+        {0: N},
+    ),
+}
+
+
+@pytest.mark.parametrize('net', NETS)
+def test_joint(net):
+    make, shape, sizes = NETS[net]
+    torch.manual_seed(0)
+    with torch.device(DEVICE):
+        module, x = Loss(make()), torch.randn(shape)
+    joint(module, (x,), (sizes,))
 
 
 class Scaled(nn.Module):

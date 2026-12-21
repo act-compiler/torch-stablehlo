@@ -36,6 +36,12 @@ def weight_norm_backward(gy, v, g, norms, dim):
     return tuple(t.to(v.dtype) for t in grads)
 
 
+def slow_conv2d_backward(gy, x, w, kernel, stride, padding, mask):
+    """`convolution_backward` with one group and no dilation."""
+    args = ([w.shape[0]], stride, padding, [1, 1], False, [0, 0], 1, mask)
+    return torch.ops.aten.convolution_backward.default(gy, x, w, *args)
+
+
 def affine_grid_generator(theta, size, align_corners):
     """PyTorch's decomposition, each spatial size of 1 computed at 3 and narrowed to the middle.
 
@@ -75,6 +81,7 @@ EXTRA_DECOMPOSITIONS = {
     torch.ops.aten._scaled_dot_product_attention_math_for_mps.default: (
         torch.ops.aten._scaled_dot_product_attention_math.default
     ),
+    torch.ops.aten._slow_conv2d_backward.output_mask: slow_conv2d_backward,
     torch.ops.aten._weight_norm_interface_backward.default: weight_norm_backward,
     torch.ops.aten.affine_grid_generator.default: affine_grid_generator,
     torch.ops.aten.cudnn_affine_grid_generator.default: cudnn_affine_grid,

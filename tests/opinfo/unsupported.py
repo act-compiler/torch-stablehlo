@@ -152,7 +152,6 @@ EXPORTER = {
     'map.simple': (NI, 'an op with no lowering'),
     'map.triple_nested': (NI, 'an op with no lowering'),
     'matrix_exp': (NI, 'an op with no lowering'),
-    'max_pool2d_with_indices_backward': (NI, 'an op with no lowering'),
     'nn.functional.linear_cross_entropy.chunked': (
         NI,
         'a torch_nn custom op with no lowering and no decomposition',
