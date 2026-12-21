@@ -6,6 +6,7 @@ import torch
 
 from ...builder import opmath
 from .. import lowers
+from .airy import airy_ai_math
 from .bessel import (
     i0_math,
     i0e_math,
@@ -37,6 +38,7 @@ UNARY = {
     torch.ops.aten.special_scaled_modified_bessel_k0.default: partial(k_math, order=0, scaled=True),
     torch.ops.aten.special_scaled_modified_bessel_k1.default: partial(k_math, order=1, scaled=True),
     torch.ops.aten.special_spherical_bessel_j0.default: spherical_j0_math,
+    torch.ops.aten.special_airy_ai.default: airy_ai_math,
 }
 
 

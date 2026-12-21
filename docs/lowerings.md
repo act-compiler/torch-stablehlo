@@ -182,7 +182,7 @@ Module: `torch_stablehlo.lower.special`.
 | `special_scaled_modified_bessel_k0`, `special_scaled_modified_bessel_k1` | ATen kernel `scaled_modified_bessel_k0_forward`, `scaled_modified_bessel_k1_forward` | the `k0` and `k1` forms times `exp(x)`, with the log term in the computation dtype rather than f64                                              |
 | `k0`, `k1` edge cases                                                    | ATen kernel `modified_bessel_k0_forward`, `modified_bessel_k1_forward`               | inf at `x = 0`, NaN for `x < 0`                                                                                                                 |
 
-### Error and incomplete gamma functions
+### Error, gamma, and Airy functions
 
 | op                        | definition                                                                                            | StableHLO                                                                                                                                                                                                             |
 | ------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -192,6 +192,8 @@ Module: `torch_stablehlo.lower.special`.
 | `special_ndtri` tails     | ATen kernel `calc_ndtri`                                                                              | `-(t - log(t) / t - z * P(z) / Q(z))` with `t = sqrt(-2 log(y))` and `z = 1 / t`; above `1 - exp(-2)`, the same form at `1 - y`, not negated; `-inf` at 0 and `inf` at 1; NaN outside [0, 1]                          |
 | `igamma`, `igammac`       | ATen kernel, CUDA's `calc_igamma`, `calc_igammac`                                                     | Cephes: the NaN, 0, and 1 edge cases, then the asymptotic series near `x = a` for large `a`, else the power series, the continued fraction, or the alternating series                                                 |
 | `igamma` loops            | ATen kernel, CUDA's `_igam_helper_series`, `_igamc_helper_series`, `_igamc_helper_continued_fraction` | each series summed in a `while` loop until every element's relative term is at most `MACHEP`, up to 1999 or 2000 terms; the terms that ATen computes in double, such as `_igam_helper_fac`, computed in f64           |
+| `special_airy_ai`         | ATen kernel `airy_ai_forward`                                                                         | for `-2.09 <= x < 2.09`, `0.355 * f - 0.2588 * g`, with the Maclaurin series `f` and `g` summed in a `while` loop down to a term of 1.11e-16                                                                          |
+| `special_airy_ai` tails   | ATen kernel `airy_ai_forward`                                                                         | the kernel's asymptotic rational forms outside that range; 0 above 103.892, and NaN at `+-inf`                                                                                                                        |
 
 ## Reductions
 
