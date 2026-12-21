@@ -1,4 +1,4 @@
-"""Resampling: nearest upsampling."""
+"""Resampling: nearest and antialiased upsampling."""
 
 import torch
 import torch.nn.functional as F
@@ -10,6 +10,18 @@ CASES = [
         'upsample_nearest_size',
         lambda x: torch.ops.aten.upsample_nearest2d.default(x, [8, 12]),
         inputs((2, 4, 4, 4)),
+        F32,
+    ),
+    Case(
+        'upsample_bicubic_aa_down',
+        lambda x: F.interpolate(x, mode='bicubic', antialias=True, size=(4, 5)),
+        inputs((2, 3, 9, 13)),
+        F32,
+    ),
+    Case(
+        'upsample_lanczos_up',
+        lambda x: F.interpolate(x, mode='lanczos', antialias=True, scale_factor=(1.5, 0.5)),
+        inputs((2, 3, 6, 10)),
         F32,
     ),
 ]

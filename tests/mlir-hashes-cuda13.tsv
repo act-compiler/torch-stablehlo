@@ -181,10 +181,10 @@ tests/opinfo/test_opinfo.py::test_opinfo[_unsafe_masked_index_put_accumulate-int
 tests/opinfo/test_opinfo.py::test_opinfo[_unsafe_masked_index_put_accumulate-int64]	1d251384e9167b63e6faff41962672f06905d85712d8f40168d358101b46b6cf	aten.bitwise_not.default,aten.clamp.default,aten.index_put.default,aten.scalar_tensor.default,aten.where.self
 tests/opinfo/test_opinfo.py::test_opinfo[_unsafe_masked_index_put_accumulate-int8]	2c6792028f40d9d733e242510cdd7cb75e73ea260bce55c6947fb6b9b61a7346	aten.bitwise_not.default,aten.clamp.default,aten.index_put.default,aten.scalar_tensor.default,aten.where.self
 tests/opinfo/test_opinfo.py::test_opinfo[_unsafe_masked_index_put_accumulate-uint8]	f8b98a23f87e68a5388adc57b5689c5698a62daa27e68d96d949ba96e3a84295	aten.bitwise_not.default,aten.clamp.default,aten.index_put.default,aten.scalar_tensor.default,aten.where.self
-tests/opinfo/test_opinfo.py::test_opinfo[_upsample_bilinear2d_aa-bfloat16]	-	-
-tests/opinfo/test_opinfo.py::test_opinfo[_upsample_bilinear2d_aa-float16]	-	-
-tests/opinfo/test_opinfo.py::test_opinfo[_upsample_bilinear2d_aa-float32]	-	-
-tests/opinfo/test_opinfo.py::test_opinfo[_upsample_bilinear2d_aa-float64]	-	-
+tests/opinfo/test_opinfo.py::test_opinfo[_upsample_bilinear2d_aa-bfloat16]	0a0db770ef1bcb8a84d740929f2202c4ad6eb46d7f20fe3314da80909bca6f9f	aten._upsample_bilinear2d_aa.vec
+tests/opinfo/test_opinfo.py::test_opinfo[_upsample_bilinear2d_aa-float16]	139c484ed2334239cd3bd10ab93fc0d00c4486c07f45eae6af91f6090ca894af	aten._upsample_bilinear2d_aa.vec
+tests/opinfo/test_opinfo.py::test_opinfo[_upsample_bilinear2d_aa-float32]	665082b20616d06d6d6873237c34e924d122a26fbd52f0298875629b17768635	aten._upsample_bilinear2d_aa.vec
+tests/opinfo/test_opinfo.py::test_opinfo[_upsample_bilinear2d_aa-float64]	a2e5ea146ad838481f766f11e1393ac92a1b5455fc66db2a657d9a1b7f01d9fa	aten._upsample_bilinear2d_aa.vec
 tests/opinfo/test_opinfo.py::test_opinfo[abs-bfloat16]	f44fbe701167c3b4575f31074938a5482628c1fe1c962a34103134c4afccf6a2	aten.abs.default
 tests/opinfo/test_opinfo.py::test_opinfo[abs-bool]	52ea1609713925d8e5ad05a0db7ccb49ab11b6d69832eae199c060fe2eac83a6	aten.abs.default
 tests/opinfo/test_opinfo.py::test_opinfo[abs-complex128]	b1bc65a7ba43df43f49f7aecafd226a7961cdecd330c3fe62007967e06b584bd	aten.abs.default
@@ -7568,6 +7568,8 @@ tests/ops/spatial/test_conv.py::test_conv[slow_conv_dilated3d-bfloat16]	a630c35b
 tests/ops/spatial/test_conv.py::test_conv[slow_conv_transpose2d-float32]	ed473c3c2ce98bbf03e3abb35ecfc5d7c4722179bccdc8d223484bda3f0167f0	aten.slow_conv_transpose2d.default
 tests/ops/spatial/test_conv.py::test_conv[slow_conv_transpose3d-float32]	1e4c94b2fc3c0791c6579810ecf49c79977f310ac20ec68c6fa8fbdf0ea461ad	aten.slow_conv_transpose3d.default
 tests/ops/spatial/test_pool.py::test_pool_dynamic[avg_pool2d_ceil_dynamic-float32]	c3afbfee620567ab1e5834d8b507e2d228ebec4179217fbf07d809c48d2def42	aten.avg_pool2d.default
+tests/ops/spatial/test_resample.py::test_resample[upsample_bicubic_aa_down-float32]	e66c781c3637eef87449ff53d268c7f2a576a7f656ef474daeb0a40e518da16a	aten._upsample_bicubic2d_aa.default
+tests/ops/spatial/test_resample.py::test_resample[upsample_lanczos_up-float32]	b654fbb8b3fe8326687bfaef80e48d0e6f188f3ad74fe849011849dd5a363378	aten._upsample_lanczos2d_aa.default
 tests/ops/spatial/test_resample.py::test_resample[upsample_nearest_size-float32]	4a14e7804ad43603c93c709cf455431c37ead4e66d954638124cd72de941de5c	aten.upsample_nearest2d.default
 tests/ops/spatial/test_resample.py::test_resample_dynamic[upsample_nearest_fraction_dynamic-bfloat16]	210b6300fb9d0cad14bede592f887edcfbaf4c2cd3bb84482a2f97afa6f16f97	aten.upsample_nearest2d.vec
 tests/ops/tensor/test_bitcast.py::test_bitcast[view_float32-float32]	168bfcd8369342dc01f4d73afcca769aa668974505d673a83d47f22399fc0be0	aten.detach.default,aten.view.dtype
