@@ -49,7 +49,7 @@ def sytf2(B, a, hermitian):
         up = conj(mT(x)) if herm else mT(x)
         return select(cmp(rows, cols, 'GE'), x, up)
 
-    matrices = MatrixBatch(B, xs)
+    matrices = MatrixBatch(B, xs, dt)
     k64, vec, mat = matrices.k64, matrices.vec, matrices.mat
 
     def diag_mag(x):

@@ -572,7 +572,7 @@ Module: `torch_stablehlo.lower.random.sampling`.
 
 Module: `torch_stablehlo.lower.linalg`.
 
-- LU, LDL, and QR are `stablehlo.while` loops over columns, in the input dtype, following the steps of the named LAPACK routine.
+- LU, LDL, QR, and `eigvals` are `stablehlo.while` loops over columns or sweeps, in the input dtype, following the steps of the named LAPACK routine.
 - Cholesky is one `stablehlo.cholesky`, and `eigh`, SVD, and `pinv` use Jacobi sweeps.
 - `trsm(a, b)` is a `stablehlo.triangular_solve` that reads only `a`'s triangle.
 - For a complex input, LU, QR, `ormqr`, and Hermitian LDL follow the steps of LAPACK's z-routine, with conjugate transposes.
@@ -643,9 +643,10 @@ Module: `torch_stablehlo.lower.linalg`.
 
 ### Eigenvalues and SVD
 
-| op                             | definition     | StableHLO                                                                                                                                                               |
-| ------------------------------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `_linalg_eigh`                 | ATen kernel    | cyclic Jacobi (Golub and Van Loan) on the `UPLO` triangle with the diagonal's real part, until `off(A) <= eps * norm(A)`, for at most 100 sweeps; eigenvalues ascending |
-| `_linalg_svd`                  | ATen kernel    | one-sided Jacobi (Hestenes) until each column pair's cosine is at most `sqrt(m) * eps`; `S` the column norms, descending                                                |
-| `_linalg_svd` vectors          | ATen kernel    | `U` the Householder `Q` of the rotated columns, with signs chosen so that `U^H a V = S`; a wide `a` through its adjoint                                                 |
-| `linalg_pinv.atol_rtol_tensor` | ATen composite | `V diag(1 / S) U^H` over `S > max(atol, rtol * S_max)`, with `rtol = eps * max(m, n)` by default, or 0 when only a positive `atol` is given; `eigh` when `hermitian`    |
+| op                             | definition           | StableHLO                                                                                                                                                               |
+| ------------------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `_linalg_eigh`                 | ATen kernel          | cyclic Jacobi (Golub and Van Loan) on the `UPLO` triangle with the diagonal's real part, until `off(A) <= eps * norm(A)`, for at most 100 sweeps; eigenvalues ascending |
+| `_linalg_svd`                  | ATen kernel          | one-sided Jacobi (Hestenes) until each column pair's cosine is at most `sqrt(m) * eps`; `S` the column norms, descending                                                |
+| `_linalg_svd` vectors          | ATen kernel          | `U` the Householder `Q` of the rotated columns, with signs chosen so that `U^H a V = S`; a wide `a` through its adjoint                                                 |
+| `linalg_pinv.atol_rtol_tensor` | ATen composite       | `V diag(1 / S) U^H` over `S > max(atol, rtol * S_max)`, with `rtol = eps * max(m, n)` by default, or 0 when only a positive `atol` is given; `eigh` when `hermitian`    |
+| `_linalg_eigvals`              | ATen kernel, `dgeev` | `dlascl` scaling of an `A` outside `[SMLNUM, BIGNUM]`, `dgebal` balancing, `dgehd2` Hessenberg reduction, and `dlahqr` Francis double-shift QR                          |

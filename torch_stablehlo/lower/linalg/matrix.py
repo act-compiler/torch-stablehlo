@@ -74,14 +74,17 @@ def total(B, x, dims):
 
 
 class MatrixBatch:
-    """i64 constants and broadcasts over a batch of matrices of shape `xs`."""
+    """Constants of dtype `dt` and broadcasts over a batch of matrices of shape `xs`."""
 
-    def __init__(self, B, xs):
-        self.B, self.xs = B, xs
+    def __init__(self, B, xs, dt):
+        self.B, self.xs, self.dt = B, xs, dt
         self.batch, self.vs = xs[:-2], [*xs[:-2], xs[-1]]
 
     def k64(self, v):
         return self.B.const(v, I64, self.batch)
+
+    def f(self, v, s=None):
+        return self.B.const(v, self.dt, self.batch if s is None else s)
 
     def vec(self, x):
         return lift(self.B, x, self.vs, len(self.xs) - 2)
