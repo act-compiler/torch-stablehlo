@@ -1,6 +1,7 @@
 # torch-stablehlo: PyTorch to StableHLO Exporter
 
 `torch-stablehlo` is a Python package that exports a `torch.export.ExportedProgram` as [StableHLO](https://github.com/openxla/stablehlo) MLIR text.
+It exports a model's forward pass, and also a full training step with its backward pass and optimizer update.
 It is meant for projects that want StableHLO from PyTorch, now that [PyTorch/XLA](https://github.com/pytorch/xla) is deprecated and has had no release since PyTorch 2.9.
 
 ## Installation
@@ -101,6 +102,64 @@ The error lists each such op with its node count and its first node.
 
 `export` issues a `UserWarning` of the form `<what>: <choice>` for each choice it makes on the program's behalf.
 Such a choice is a storage dtype or a mapping where PyTorch leaves the behavior undefined.
+
+## Training Graphs
+
+There are two ways to export a loss together with its gradients.
+
+| Capture Method       | Program                                                                                                   | Gradients in `results`                            |
+| -------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| joint graph          | `torch.export.experimental._export_forward_backward(ep)`, where the first output of `ep` is a scalar loss | `parameter_gradient`, `input_gradient`            |
+| traced training step | `torch.export.export` of a function that `make_fx` traced and that computes its own gradients             | `output`s, in the order the function returns them |
+
+```python
+import torch
+from torch import nn
+from torch.export.experimental import _export_forward_backward
+from torch.func import functional_call
+from torch.fx.experimental.proxy_tensor import make_fx
+from torch_stablehlo import export
+
+
+class Loss(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Linear(8, 4)
+
+    def forward(self, x):
+        return self.net(x).square().mean()
+
+
+loss, x = Loss(), torch.randn(2, 8)
+
+joint = export(_export_forward_backward(torch.export.export(loss, (x,))))
+print([(r.name, r.kind) for r in joint.results])
+
+
+def step(params, x):
+    value = functional_call(loss, params, (x,))
+    grads = torch.autograd.grad(value, list(params.values()))
+    return value.detach(), [p.detach() - 0.1 * g for p, g in zip(params.values(), grads)]
+
+
+args = dict(loss.named_parameters()), x
+traced = export(torch.export.export(make_fx(step)(*args), args))
+print([(r.name, r.kind) for r in traced.results])
+```
+
+```
+[('output0', 'loss'), ('net.weight', 'parameter_gradient'), ('net.bias', 'parameter_gradient')]
+[('output0', 'output'), ('output1', 'output'), ('output2', 'output')]
+```
+
+- **Joint graph names**: the loss is `output<i>` of kind `loss`, a parameter's gradient has the parameter's state-dict key, and an input's gradient has the input's name.
+- **Joint graph limits**: every output except the loss must be detached, and an input has a gradient only if it requires one when `torch.export.export` runs.
+- **Optimizers**: a `torch.optim` step can be exported inside a module's forward, with gradients from a function that `make_fx` traced, as `tests/training/test_optimizers.py` shows.
+  - Each parameter and optimizer state tensor that the step updates is a mutation result.
+- **Known issue**: do not call `torch.export.export(..., strict=True)` while `torch._dynamo.config.trace_autograd_ops` is `True`.
+  - A `.backward()` call then exports every gradient as `None` without an error, so `results` lacks them.
+
+What each capture method does not support is listed in [docs/limitations.md](docs/limitations.md).
 
 ## Testing
 

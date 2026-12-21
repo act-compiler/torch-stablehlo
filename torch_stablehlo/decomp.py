@@ -1,10 +1,12 @@
 """Decomposition to Core ATen that preserves every op with a lowering."""
 
 import contextlib
+import functools
 
 import torch
 from torch._export.utils import _is_preservable_cia_op
 from torch._higher_order_ops.out_dtype import out_dtype_dense
+from torch._library.utils import lookup_op
 from torch.fx.experimental.proxy_tensor import ProxyTorchDispatchMode
 
 from . import lower
@@ -47,8 +49,8 @@ def override_cia_kernel(op, fn):
 def table():
     """The decomposition table, without the ops that have a lowering.
 
-    It merges PyTorch's default table, `EXTRA_DECOMPOSITIONS`, `TORCH_DECOMP_OPS`, `_stack`,
-    `out_dtype`, and `optim.DECOMPOSITIONS`.
+    It merges PyTorch's default table, `EXTRA_DECOMPOSITIONS`, `TORCH_DECOMP_OPS`, `_stack`, the
+    functional `_foreach_*` ops, `out_dtype`, and `optim.DECOMPOSITIONS`.
     """
     table = torch.export.default_decompositions()
     table.update(EXTRA_DECOMPOSITIONS)
@@ -57,6 +59,13 @@ def table():
     # `_stack` by `torch._refs.stack`
     table[torch.ops.aten._stack.default] = torch._refs.stack
     table[torch.ops.higher_order.out_dtype] = out_dtype_dense
+    # Each functional `_foreach_*` op by its ATen CompositeExplicitAutograd kernel
+    key = torch._C.DispatchKey.CompositeExplicitAutograd
+    names = torch._C._dispatch_get_registrations_for_dispatch_key(key.name)
+    ops = [lookup_op(name) for name in names if name.startswith('aten::_foreach_')]
+    table.update({op: functools.partial(op._op_dk, key) for op in ops if not op._schema.is_mutable})
+    # The CompositeExplicitAutograd kernel of `_foreach_zero` writes in place.
+    table[torch.ops.aten._foreach_zero.default] = lambda ts: [torch.zeros_like(t) for t in ts]
     table.update(optim.DECOMPOSITIONS)
     for op in [op for op in table if op in lower.LOWER]:
         del table[op]

@@ -6,6 +6,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
   - `decomp.EXTRA_DECOMPOSITIONS`: each op mapped to the ATen op, composite, or kernel that defines it.
   - `decomp.TORCH_DECOMP_OPS`: the `torch._decomp` entries of these ops, which the default table lacks.
   - `_stack` by `torch._refs.stack`, and `out_dtype` by `out_dtype_dense`.
+  - `decomp.table`: each functional `_foreach_*` op by its ATen `CompositeExplicitAutograd` kernel, which applies the op to each tensor, and `_foreach_zero` as `zeros_like` of each tensor.
   - `optim.DECOMPOSITIONS` and `optim.INPLACE`: the `_fused_*` optimizer steps and the gradient scaler's ops, as [Optimizer steps](#optimizer-steps) describes.
 - An entry also applies to an op that has a `CompositeImplicitAutograd` (CIA) kernel as well as a CPU or CUDA kernel, such as `silu_backward`, which `run_decompositions` would otherwise preserve.
 - Every other op is decomposed by PyTorch's own decomposition, in the dtypes that it specifies, such as `mse_loss` in f32 by `pw_cast_for_opmath`.
