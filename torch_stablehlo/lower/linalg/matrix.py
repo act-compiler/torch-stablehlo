@@ -1,5 +1,7 @@
 """Matrix helpers shared by the factorizations: loops, dynamic slices, and masks."""
 
+import math
+
 from ...builder import dtype_of, shape_of, shlo, static
 from ...compare import compare_values
 from ...dtypes import I64
@@ -61,6 +63,23 @@ def lift(B, v, xs, dim):
 
 def total(B, x, dims):
     return B.reduce(x, dims, 'add')[0]
+
+
+class MatrixBatch:
+    """i64 constants and broadcasts over a batch of matrices of shape `xs`."""
+
+    def __init__(self, B, xs):
+        self.B, self.xs = B, xs
+        self.batch, self.vs = xs[:-2], [*xs[:-2], xs[-1]]
+
+    def k64(self, v):
+        return self.B.const(v, I64, self.batch)
+
+    def vec(self, x):
+        return lift(self.B, x, self.vs, len(self.xs) - 2)
+
+    def mat(self, x):
+        return self.B.broadcast(x, self.xs, list(range(len(self.xs) - 2)))
 
 
 # Matrix operations
@@ -156,3 +175,12 @@ def diagonal(B, x):
     r = len(xs)
     on = cmp(iota(B, xs, r - 2), iota(B, xs, r - 1), 'EQ')
     return total(B, select(on, x, B.const(0, dtype_of(x), xs)), [r - 1])
+
+
+def zeros_if_empty(B, node, count):
+    """Zero results when any result of `node` is empty, else None."""
+    outs = [B.out(node, i) for i in range(count)] if count > 1 else [B.out(node)]
+    if all(math.prod(o[0]) for o in outs):
+        return None
+    out = tuple(B.const(0, d, s) for s, d in outs)
+    return out if count > 1 else out[0]

@@ -572,10 +572,10 @@ Module: `torch_stablehlo.lower.random.sampling`.
 
 Module: `torch_stablehlo.lower.linalg`.
 
-- LU and QR are `stablehlo.while` loops over columns, in the input dtype, following the steps of the named LAPACK routine.
+- LU, LDL, and QR are `stablehlo.while` loops over columns, in the input dtype, following the steps of the named LAPACK routine.
 - Cholesky is one `stablehlo.cholesky`.
 - `trsm(a, b)` is a `stablehlo.triangular_solve` that reads only `a`'s triangle.
-- For a complex input, LU, QR, and `ormqr` follow the steps of LAPACK's z-routine, with conjugate transposes.
+- For a complex input, LU, QR, `ormqr`, and Hermitian LDL follow the steps of LAPACK's z-routine, with conjugate transposes.
 - Cholesky also accepts a complex input.
 
 ### Contractions
@@ -626,15 +626,17 @@ Module: `torch_stablehlo.lower.linalg`.
 | `ormqr`                                    | ATen kernel, `dormqr`               | the reflectors applied to `other` from the left or the right, transposed if requested                                                                               |
 | `linalg_qr`                                | ATen composite                      | `geqrf`, with `R` its upper triangle and `Q` built from the reflectors; `reduced`, `complete`, or `r` mode                                                          |
 
-### LU
+### LU and LDL
 
-| op                    | definition              | StableHLO                                                                                                                                                        |
-| --------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `linalg_lu_factor_ex` | ATen kernel, `dgetrf`   | partial pivoting, with the first entry of largest magnitude at or below the diagonal as the pivot, and a rank-1 update per column; 1-based i32 pivots and `info` |
-| `linalg_lu`           | ATen composite          | `P`, unit lower `L`, and upper `U` from `dgetrf`, with `P[perm[i], i] = 1`                                                                                       |
-| `lu_unpack`           | ATen kernel             | `P`, `L`, and `U` from the packed LU and pivots, with the swaps applied in turn                                                                                  |
-| `linalg_lu_solve`     | ATen kernel, `dgetrs`   | the row permutation, then two `trsm`s; `adjoint` and `left` as requested                                                                                         |
-| `_linalg_solve_ex`    | ATen composite, `dgesv` | `dgetrf`, then `linalg_lu_solve`                                                                                                                                 |
-| `linalg_inv_ex`       | ATen composite, `dgesv` | `_linalg_solve_ex` of the identity                                                                                                                               |
-| `_linalg_det`         | ATen composite          | `prod(diag(U))` times `(-1)^swaps`, also returning the LU and pivots; when a backward op reads them, a real contiguous input is factored transposed, as in ATen  |
-| `_linalg_slogdet`     | ATen composite          | the sign `prod(sign(diag(U))) * (-1)^swaps` and `logabsdet = sum(log(abs(diag(U))))`, with the LU as for `_linalg_det`                                           |
+| op                                          | definition              | StableHLO                                                                                                                                                        |
+| ------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `linalg_lu_factor_ex`                       | ATen kernel, `dgetrf`   | partial pivoting, with the first entry of largest magnitude at or below the diagonal as the pivot, and a rank-1 update per column; 1-based i32 pivots and `info` |
+| `linalg_lu`                                 | ATen composite          | `P`, unit lower `L`, and upper `U` from `dgetrf`, with `P[perm[i], i] = 1`                                                                                       |
+| `lu_unpack`                                 | ATen kernel             | `P`, `L`, and `U` from the packed LU and pivots, with the swaps applied in turn                                                                                  |
+| `linalg_lu_solve`                           | ATen kernel, `dgetrs`   | the row permutation, then two `trsm`s; `adjoint` and `left` as requested                                                                                         |
+| `_linalg_solve_ex`                          | ATen composite, `dgesv` | `dgetrf`, then `linalg_lu_solve`                                                                                                                                 |
+| `linalg_inv_ex`                             | ATen composite, `dgesv` | `_linalg_solve_ex` of the identity                                                                                                                               |
+| `_linalg_det`                               | ATen composite          | `prod(diag(U))` times `(-1)^swaps`, also returning the LU and pivots; when a backward op reads them, a real contiguous input is factored transposed, as in ATen  |
+| `_linalg_slogdet`                           | ATen composite          | the sign `prod(sign(diag(U))) * (-1)^swaps` and `logabsdet = sum(log(abs(diag(U))))`, with the LU as for `_linalg_det`                                           |
+| `linalg_ldl_factor_ex`, `linalg_ldl_factor` | ATen kernel, `dsytf2`   | Bunch-Kaufman pivoting on the lower triangle with `alpha = (1 + sqrt(17)) / 8` and 1x1 or 2x2 pivots; `zhetf2` when Hermitian                                    |
+| `linalg_ldl_solve`                          | ATen kernel, `dsytrs`   | `L D L^T x = b` from the packed factor and pivots; `zhetrs` when Hermitian                                                                                       |
