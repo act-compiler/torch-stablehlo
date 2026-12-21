@@ -13,6 +13,14 @@ def cmp(a, b, direction):
     return compare_values(a, b, direction, dtype_of(a))
 
 
+def any_true(B, flags):
+    """Whether any element of boolean `flags` is true, as an i1 scalar."""
+    dims = list(range(len(shape_of(flags))))
+    if not dims:
+        return flags
+    return B.reduce(flags, dims, 'max')[0]
+
+
 def fori_loop(B, n, state, body):
     """Run `state = body(j, *state)` for i64 scalar `j` in `0..n-1`, returning the final state."""
     if n == 0:

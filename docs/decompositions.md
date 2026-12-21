@@ -200,14 +200,17 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 
 ## Linear algebra
 
-| op                   | decomposes to                |
-| -------------------- | ---------------------------- |
-| `linalg_norm`        | `linalg_vector_norm`         |
-| `linalg_matrix_norm` | `amax`, `linalg_vector_norm` |
-| `linalg_det`         | `_linalg_det`                |
-| `linalg_inv`         | `linalg_inv_ex`              |
-| `linalg_solve`       | `_linalg_solve_ex`           |
-| `linalg_cholesky`    | `linalg_cholesky_ex`         |
+| op                                    | decomposes to                                                                                                                                              |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `linalg_norm`                         | `linalg_vector_norm`                                                                                                                                       |
+| `linalg_matrix_norm`                  | `amax`, `linalg_vector_norm`                                                                                                                               |
+| `linalg_det`                          | `_linalg_det`                                                                                                                                              |
+| `linalg_inv`                          | `linalg_inv_ex`                                                                                                                                            |
+| `linalg_solve`                        | `_linalg_solve_ex`                                                                                                                                         |
+| `linalg_svd`                          | `_linalg_svd`                                                                                                                                              |
+| `linalg_eigh`                         | `_linalg_eigh`                                                                                                                                             |
+| `linalg_cholesky`                     | `linalg_cholesky_ex`                                                                                                                                       |
+| `linalg_matrix_rank.atol_rtol_tensor` | `_linalg_svd`, `empty.memory_format`, `fill.Scalar`, `full`, `gt.Tensor`, `maximum`, `mul.Tensor`, `slice.Tensor`, `sum.dim_IntList`, `unsqueeze`, `zeros` |
 
 ## Others
 
