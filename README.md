@@ -100,7 +100,7 @@ A `chlo` op appears only where StableHLO has no equivalent op, such as `chlo.erf
 
 `export` raises `NotImplementedError` before emitting anything if an op has no lowering.
 The error lists each such op with its node count and its first node.
-For a custom op, it names how to register the op's decomposition.
+For a custom op, it names how to register the op's decomposition, and for a Triton kernel launch, it names the kernel.
 
 `export` issues a `UserWarning` of the form `<what>: <choice>` for each choice it makes on the program's behalf.
 Such a choice is a storage dtype, a decomposition of a custom op, or a mapping where PyTorch leaves the behavior undefined.
@@ -190,6 +190,7 @@ The tested versions are PyTorch 2.14.0 and JAX 0.11.2.
 Each test exports a program and runs it as a StableHLO consumer does, here XLA CPU.
 The passes under `tests/consumer/` legalize `@main` for XLA CPU, XLA CPU runs it, and the test checks the shapes and dtypes of its results.
 No test compares values.
+The Triton tests are skipped where Triton is not installed.
 The CI runs the first three commands on amd64 and arm64.
 
 ### Expected MLIR Hashes
