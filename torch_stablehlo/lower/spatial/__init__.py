@@ -5,6 +5,7 @@ from . import (  # noqa: F401
     backward,
     conv,
     fractional,
+    grid_backward,
     pool,
     resample,
     resample_backward,
