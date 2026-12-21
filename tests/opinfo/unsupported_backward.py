@@ -126,8 +126,6 @@ JOINT = {
     'fft.rfft2': [(RuntimeError, COMPLEX_SLICE)],
     'fft.rfftn': [(RuntimeError, COMPLEX_SLICE)],
     'istft': [(RuntimeError, COMPLEX_SLICE)],
-    'linalg.eig': [(ValueError, 'PyTorch: makes no joint graph over an effect token')],
-    'linalg.eigvals': [(ValueError, 'PyTorch: makes no joint graph over an effect token')],
     'nn.functional.linear_cross_entropy.chunked_none': [(NI, 'an op with no lowering')],
     'stft': [
         (RuntimeError, COMPLEX_SLICE, (torch.float32, torch.bfloat16)),
@@ -164,8 +162,6 @@ STEP = {
         (AssertionError, 'PyTorch: make_fx rejects the tensors that its mask function captures')
     ],
     'istft': [(DataDependentOutputException, 'PyTorch: a data-dependent equal()')],
-    'linalg.eig': [(NI, 'an op with no lowering')],
-    'linalg.eigvals': [(NI, 'an op with no lowering')],
     'nn.functional.linear_cross_entropy.chunked_none': [
         (
             RuntimeError,

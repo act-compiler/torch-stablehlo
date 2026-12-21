@@ -107,8 +107,6 @@ EXPORTER = {
     'inline_asm_elementwise.simple': (NI, 'GPU assembly, which StableHLO cannot express'),
     'invoke_quant_packed.simple': (NI, 'an op with no lowering'),
     'istft': (NI, 'an op with no lowering'),
-    'linalg.eig': (NI, 'an op with no lowering'),
-    'linalg.eigvals': (NI, 'an op with no lowering'),
     'linalg.matrix_sqrth': (NI, 'an op with no lowering'),
     'linalg.polar': (NI, 'an op with no lowering'),
     'map.nested': (NI, 'an op with no lowering'),

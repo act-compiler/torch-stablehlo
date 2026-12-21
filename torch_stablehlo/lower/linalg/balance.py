@@ -1,4 +1,4 @@
-"""Balancing, following LAPACK `dgebal` with job 'B'.
+"""Balancing and its back-transformation, following LAPACK `dgebal` and `dgebak` with job 'B'.
 
 Permutations isolate eigenvalues, then powers of 2 scale the rows and columns.
 """
@@ -6,10 +6,11 @@ Permutations isolate eigenvalues, then powers of 2 scale the rows and columns.
 import torch
 
 from ...builder import dtype_of, shape_of, shlo
+from ...dtypes import I64
 from ..special.ops import both, negate
 from ..values import add, div, iota, loop, mul, select, sub
 from .masked import at, first_max, line, pick, swap_lines
-from .matrix import MatrixBatch, any_true, cmp, total
+from .matrix import MatrixBatch, any_true, cmp, fori_loop, total
 from .scalar import abs2, absv, cabs1, neg
 
 # `dgebal`'s scaling radix, and the norm reduction a scaling must reach
@@ -161,3 +162,23 @@ def gebal(B, a):
 
     a, perm, scale, k, l = loop(B, state, more, body)[:5]
     return a, perm, scale, k, l
+
+
+def gebak(B, v, perm, scale, ilo, ihi):
+    """LAPACK `dgebak` with job 'B', side 'R': scale the rows of `v`, then undo the swaps."""
+    xs = shape_of(v)
+    r = len(xs)
+    batch = xs[:-2]
+    v = mul(v, B.convert(B.broadcast(scale, xs, [*range(r - 2), r - 2]), dtype_of(v)))
+
+    def step(ii, v):
+        iib = B.broadcast(ii, batch, [])
+        inside = both(cmp(iib, ilo, 'GE'), cmp(iib, ihi, 'LE'))
+        # Visit the indices below `ilo` in descending order, as `dgebak` does.
+        i = select(cmp(iib, ilo, 'LT'), sub(sub(ilo, B.const(1, I64, batch)), iib), iib)
+        k = pick(B, perm, i)
+        move = both(negate(inside), cmp(k, i, 'NE'))
+        return [swap_lines(B, v, i, k, r - 2, B.broadcast(move, xs, list(range(r - 2))))]
+
+    (v,) = fori_loop(B, xs[-1], [v], step)
+    return v
