@@ -204,6 +204,7 @@ This page lists the ops that `torch_stablehlo.decomp` decomposes before lowering
 | -------------------- | ---------------------------- |
 | `linalg_norm`        | `linalg_vector_norm`         |
 | `linalg_matrix_norm` | `amax`, `linalg_vector_norm` |
+| `linalg_cholesky`    | `linalg_cholesky_ex`         |
 
 ## Others
 

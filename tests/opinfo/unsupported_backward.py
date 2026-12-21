@@ -33,14 +33,11 @@ UNSUPPORTED = (
         NI,
         dict.fromkeys(
             (
-                'cholesky_inverse',
-                'cholesky_solve',
                 'cond.simple',
                 'fft.fft',
                 'fft.ifft',
                 'i0',
                 'invoke_quant_packed.simple',
-                'linalg.cholesky_ex',
                 'linalg.cond',
                 'linalg.det',
                 'linalg.eigh',
@@ -57,7 +54,6 @@ UNSUPPORTED = (
                 'linalg.qr',
                 'linalg.slogdet',
                 'linalg.solve_ex',
-                'linalg.solve_triangular',
                 'linalg.svdvals',
                 'logdet',
                 'lu',
@@ -77,7 +73,6 @@ UNSUPPORTED = (
                 'special.log_ndtr',
                 'special.ndtri',
                 'to_sparse',
-                'triangular_solve',
             ),
             'an op with no lowering',
         ),
@@ -176,7 +171,6 @@ JOINT = {
     'fft.rfft2': [(RuntimeError, COMPLEX_SLICE)],
     'fft.rfftn': [(RuntimeError, COMPLEX_SLICE)],
     'istft': [(RuntimeError, COMPLEX_SLICE)],
-    'linalg.cholesky': [(IndexError, 'PyTorch: makes no joint graph over an effect token')],
     'linalg.eig': [(ValueError, 'PyTorch: makes no joint graph over an effect token')],
     'linalg.eigvals': [(ValueError, 'PyTorch: makes no joint graph over an effect token')],
     'linalg.householder_product': [
@@ -228,7 +222,6 @@ STEP = {
         (AssertionError, 'PyTorch: make_fx rejects the tensors that its mask function captures')
     ],
     'istft': [(DataDependentOutputException, 'PyTorch: a data-dependent equal()')],
-    'linalg.cholesky': [(NI, 'an op with no lowering')],
     'linalg.eig': [(NI, 'an op with no lowering')],
     'linalg.eigvals': [(NI, 'an op with no lowering')],
     'linalg.householder_product': [(NI, 'an op with no lowering')],

@@ -36,6 +36,8 @@ OUT_KINDS = {
 }
 # The wrapper of an op with side effects, such as `aten._print`
 EFFECTS = torch.ops.higher_order.with_effects
+# The effect op that is a runtime error check
+CHECK = torch.ops.aten._linalg_check_errors.default
 # The runtime asserts, which feed no output
 ASSERTS = {
     torch.ops.aten._assert_async.msg,
@@ -139,7 +141,7 @@ def emit(program):
     outs = [v for _, v in outputs(program) if v is not None]
     nodes = topological_order(program.graph, nodes_of(outs))
     # Live ops without a lowering, each effect op named by the op it wraps
-    effects = [n for n in program.graph.nodes if n.target is EFFECTS]
+    effects = [n for n in program.graph.nodes if n.target is EFFECTS and n.args[1] is not CHECK]
     missing = [(n, t) for n, t in unlowered(nodes) if t is not EFFECTS]
     missing += [(n, n.args[1]) for n in effects]
     found = {}

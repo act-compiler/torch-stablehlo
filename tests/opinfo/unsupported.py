@@ -81,8 +81,6 @@ JITERATOR = {
 # The exporter raises NotImplementedError naming what it lacks.
 EXPORTER = {
     'auto_functionalize.simple': (NI, 'a mutating custom op with no lowering and no decomposition'),
-    'cholesky_inverse': (NI, 'an op with no lowering'),
-    'cholesky_solve': (NI, 'an op with no lowering'),
     'cond.simple': (NI, 'an op with no lowering'),
     'fft.fft': (NI, 'an op with no lowering'),
     'fft.fft2': (NI, 'an op with no lowering'),
@@ -110,8 +108,6 @@ EXPORTER = {
     'inline_asm_elementwise.simple': (NI, 'GPU assembly, which StableHLO cannot express'),
     'invoke_quant_packed.simple': (NI, 'an op with no lowering'),
     'istft': (NI, 'an op with no lowering'),
-    'linalg.cholesky': (NI, 'an op with no lowering'),
-    'linalg.cholesky_ex': (NI, 'an op with no lowering'),
     'linalg.cond': (NI, 'an op with no lowering'),
     'linalg.det': (NI, 'an op with no lowering'),
     'linalg.eig': (NI, 'an op with no lowering'),
@@ -139,7 +135,6 @@ EXPORTER = {
     'linalg.slogdet': (NI, 'an op with no lowering'),
     'linalg.solve': (NI, 'an op with no lowering'),
     'linalg.solve_ex': (NI, 'an op with no lowering'),
-    'linalg.solve_triangular': (NI, 'an op with no lowering'),
     'linalg.svd': (NI, 'an op with no lowering'),
     'linalg.svdvals': (NI, 'an op with no lowering'),
     'linalg.tensorinv': (NI, 'an op with no lowering'),
@@ -204,7 +199,6 @@ EXPORTER = {
         'an op with no lowering, and torch.export rejects branches that differ in dtype',
     ),
     'to_sparse': (NI, 'a sparse layout: StableHLO tensors are dense'),
-    'triangular_solve': (NI, 'an op with no lowering'),
     'while_loop.simple': (
         (NI, UncapturedHigherOrderOpError),
         'an op with no lowering, and torch.export rejects a body that changes the carry dtype',
