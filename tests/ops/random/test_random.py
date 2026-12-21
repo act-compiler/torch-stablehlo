@@ -27,6 +27,17 @@ def generator(x):
     )
 
 
+def generator_int(x):
+    """The `.generator` overload of each integer random op, with `generator=None`."""
+    return (
+        torch.ops.aten.randint.generator(9, [N], generator=None),
+        torch.ops.aten.randint.low_generator(-3, 9, [N], generator=None),
+        torch.ops.aten.randint_like.generator(x, 9, generator=None),
+        torch.ops.aten.randint_like.low_generator_dtype(x, -3, 9, generator=None),
+        torch.ops.aten.randperm.generator(N, generator=None),
+    )
+
+
 def full(*values):
     """A factory of one tensor per value in `values`, each holding `N` copies of that value."""
     return lambda d: tuple(torch.full((N,), v, dtype=d) for v in values)
@@ -46,8 +57,34 @@ CASES = [
         lambda d: (randn(N).to(d), torch.ones(N, dtype=d)),
         F32,
     ),
+    Case('random_to', lambda x: torch.ops.aten.random.to(x, 7), zeros, I64_ONLY),
+    Case(
+        'random',
+        lambda x: torch.ops.aten.random.default(x),
+        zeros,
+        (torch.uint8, torch.bool, torch.float32),
+    ),
+    Case(
+        'randperm',
+        lambda x: (torch.randperm(1), torch.randperm(7), torch.randperm(N)),
+        zeros,
+        (torch.float16,),
+    ),
     Case('generator', generator, zeros, F32),
+    Case('generator_int', generator_int, zeros, I64_ONLY),
+    Case(
+        'randint_like_tensor',
+        lambda x, h: torch.ops.aten.randint_like.Tensor(x, h),
+        lambda d: (torch.zeros(N, dtype=d), torch.tensor(9)),
+        F32,
+    ),
     Case('dropout_eval', lambda x: torch.ops.aten.native_dropout(x, 0.5, False), zeros, F32),
+    Case(
+        'multinomial_replacement',
+        lambda p: torch.multinomial(p, 3, replacement=True),
+        lambda d: (randn(4, 8).abs().to(d),),
+        F32,
+    ),
 ]
 # Random ops that the exporter or `torch.export` rejects
 UNSUPPORTED = [
@@ -59,6 +96,15 @@ UNSUPPORTED = [
         xfail(
             SyntaxError,
             'torch.export: `from`, the overload name of random_.from, is a Python keyword',
+        ),
+    ),
+    Case(
+        'randint_like_tensor_generator',
+        lambda x, h: torch.ops.aten.randint_like.Tensor_generator(x, h, generator=None),
+        lambda d: (torch.zeros(N, dtype=d), torch.tensor(9)),
+        I64_ONLY,
+        xfail(
+            RuntimeError, 'torch.export: no meta kernel, and the CPU kernel reads the value of high'
         ),
     ),
     Case(

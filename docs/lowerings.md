@@ -472,7 +472,7 @@ Module: `torch_stablehlo.lower.tensor`, with the submodules `shape`, `padding`, 
 
 ## Random ops
 
-Module: `torch_stablehlo.lower.random.draws`.
+Modules: `torch_stablehlo.lower.random.draws`, and `discrete` for `randint`, `random`, `randperm`, and `multinomial`.
 
 - Every random op takes bits from `stablehlo.rng_bit_generator` with `THREE_FRY` on the `rng_state` argument, and advances it.
 - `@main` takes `rng_state`, the `ui64[2]` RNG state, and returns it advanced.
@@ -496,12 +496,18 @@ Module: `torch_stablehlo.lower.random.draws`.
 
 ### Discrete distributions and dropout
 
-| op                                  | definition                                    | StableHLO                                                                                                                                              |
-| ----------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bernoulli.p`, `bernoulli.Tensor`   | ATen kernel                                   | `u < p`, with `u` sampled in f32 and both compared in their promoted dtype                                                                             |
-| `native_dropout`                    | `torch._decomp.decompositions.native_dropout` | in f32: `x * (u > p) * (1 / (1 - p))` and the mask; `x` and an all-true mask when not training or for `p = 0`; zeros and an all-false mask for `p = 1` |
-| `rrelu_with_noise_functional`       | ATen kernel `_rrelu_with_noise_train`         | in f32, in training: `x * r` with noise `r = u * (upper - lower) + lower` where `x <= 0`, and `x` with noise 1 elsewhere                               |
-| `rrelu_with_noise_functional`, eval | ATen kernel                                   | `leaky_relu` with slope `(lower + upper) / 2`, the noise unchanged                                                                                     |
+| op                                                                                                                                                           | definition                                    | StableHLO                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bernoulli.p`, `bernoulli.Tensor`                                                                                                                            | ATen kernel                                   | `u < p`, with `u` sampled in f32 and both compared in their promoted dtype                                                                             |
+| `native_dropout`                                                                                                                                             | `torch._decomp.decompositions.native_dropout` | in f32: `x * (u > p) * (1 / (1 - p))` and the mask; `x` and an all-true mask when not training or for `p = 0`; zeros and an all-false mask for `p = 1` |
+| `rrelu_with_noise_functional`                                                                                                                                | ATen kernel `_rrelu_with_noise_train`         | in f32, in training: `x * r` with noise `r = u * (upper - lower) + lower` where `x <= 0`, and `x` with noise 1 elsewhere                               |
+| `rrelu_with_noise_functional`, eval                                                                                                                          | ATen kernel                                   | `leaky_relu` with slope `(lower + upper) / 2`, the noise unchanged                                                                                     |
+| `randint` (`.default`, `.generator`, `.low`, `.low_generator`), `randint_like` (`.default`, `.generator`, `.low_dtype`, `.low_generator_dtype`), `random.to` | ATen composite and kernel                     | `bits % (high - low) + low`, from 64 bits for a range of `2^28` or more, as in `uniform_int_from_to_distribution`                                      |
+| `randint_like.Tensor`                                                                                                                                        | ATen composite                                | `bits % high`, with `high` read at run time, from the low 32 bits for `high` below `2^28`                                                              |
+| `random`                                                                                                                                                     | ATen kernel                                   | `bits % m`, from 64 bits for `m` above `2^32`; `m` is 2 for bool, `2^digits + 1` for floats, and the type's max plus 1 for integers                    |
+| `randperm`, `randperm.generator`                                                                                                                             | ATen kernel                                   | the positions sorted by 64-bit random keys, by a stable `sort`                                                                                         |
+| `multinomial`, without replacement                                                                                                                           | ATen kernel                                   | the first `n` of a stable descending sort of `p / q`, with `q` exponentially distributed with rate 1, each rounded to `p`'s dtype                      |
+| `multinomial`, with replacement                                                                                                                              | ATen kernel                                   | per sample, the count of categories whose normalized prefix sum is below `u`; a single sample as without replacement                                   |
 
 ## Linear algebra
 
