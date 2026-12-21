@@ -29,6 +29,13 @@ def abs2(x):
     return add(mul(re, re), mul(im, im))
 
 
+def cabs1(x):
+    """LAPACK `CABS1`: `|re| + |im|` for complex `x`, `|x|` for real `x`."""
+    if not dtype_of(x).is_complex:
+        return absv(x)
+    return add(absv(real(x)), absv(imag(x)))
+
+
 def lapy2(B, x, y):
     """LAPACK `dlapy2`: `sqrt(x^2 + y^2)` without unnecessary overflow."""
     xa, ya = absv(x), absv(y)
