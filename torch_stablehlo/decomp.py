@@ -8,6 +8,7 @@ from torch._higher_order_ops.out_dtype import out_dtype_dense
 from torch.fx.experimental.proxy_tensor import ProxyTorchDispatchMode
 
 from . import lower
+from .lower import optim
 
 # Ops outside the default table that PyTorch decomposes in `torch._decomp`
 TORCH_DECOMP_OPS = (
@@ -28,11 +29,26 @@ EXTRA_DECOMPOSITIONS = {
 }
 
 
+@contextlib.contextmanager
+def override_cia_kernel(op, fn):
+    """Within the context, `fn` replaces the CIA kernel of `op`."""
+    key = torch._C.DispatchKey.CompositeImplicitAutograd
+    saved = op.py_kernels.copy()
+    op.py_kernels.pop(key, None)
+    op.py_impl(key)(fn)
+    try:
+        yield
+    finally:
+        op.py_kernels.clear()
+        op.py_kernels.update(saved)
+        op._dispatch_cache.clear()
+
+
 def table():
     """The decomposition table, without the ops that have a lowering.
 
-    It merges PyTorch's default table, `EXTRA_DECOMPOSITIONS`, `TORCH_DECOMP_OPS`, `_stack`, and
-    `out_dtype`.
+    It merges PyTorch's default table, `EXTRA_DECOMPOSITIONS`, `TORCH_DECOMP_OPS`, `_stack`,
+    `out_dtype`, and `optim.DECOMPOSITIONS`.
     """
     table = torch.export.default_decompositions()
     table.update(EXTRA_DECOMPOSITIONS)
@@ -41,6 +57,7 @@ def table():
     # `_stack` by `torch._refs.stack`
     table[torch.ops.aten._stack.default] = torch._refs.stack
     table[torch.ops.higher_order.out_dtype] = out_dtype_dense
+    table.update(optim.DECOMPOSITIONS)
     for op in [op for op in table if op in lower.LOWER]:
         del table[op]
     return table
@@ -76,10 +93,12 @@ def override_proxy_mode(op, fn):
 def decompose(ep):
     """`ep` decomposed to Core ATen, preserving each op that has a lowering.
 
-    It runs `run_decompositions` with `table`.
+    It runs `run_decompositions` with `table`, and `optim.INPLACE` for in-place optimizer ops.
     """
     with contextlib.ExitStack() as stack:
         entries = table()
         for op in filter(shadowed_by_backend_kernel, entries):
             stack.enter_context(override_proxy_mode(op, entries[op]))
+        for op, fn in optim.INPLACE.items():
+            stack.enter_context(override_cia_kernel(op, fn))
         return ep.run_decompositions(entries)
