@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import platform
 import sys
 from pathlib import Path
 
@@ -32,14 +33,17 @@ def pytest_configure(config):
 
     # One XLA CPU device per collective rank, set before its client starts
     jax.config.update('jax_num_cpu_devices', 4)
-    name = 'mlir-hashes-cpu.tsv'
+    # One expected file per CPU architecture, named as Docker names it
+    arch = {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine(), platform.machine())
+    name = f'mlir-hashes-{arch}.tsv'
     if config.getoption('gpu'):
         import torch
 
         from tests import harness
 
-        # One expected file per CUDA major version of the PyTorch build
-        harness.DEVICE, name = 'cuda', f'mlir-hashes-cuda{torch.version.cuda.split(".")[0]}.tsv'
+        # And per CUDA major version of the PyTorch build
+        cuda = torch.version.cuda.split('.')[0]
+        harness.DEVICE, name = 'cuda', f'mlir-hashes-{arch}-cuda{cuda}.tsv'
     accept = config.getoption('accept_hashes')
     config.pluginmanager.register(Hashes(OUT / name, Path(__file__).parent / name, accept))
 
