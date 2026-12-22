@@ -230,3 +230,7 @@ git diff tests/
 
 - A release's tag reads `v<major>.<minor>.<release>`: the first two numbers name the PyTorch version it supports.
 - The third number counts the releases for that PyTorch version, starting at 0.
+
+| torch-stablehlo                                                                 | PyTorch | JAX    | Python |
+| ------------------------------------------------------------------------------- | ------- | ------ | ------ |
+| [v2.14.0](https://github.com/act-compiler/torch-stablehlo/releases/tag/v2.14.0) | 2.14    | 0.11.2 | 3.14+  |
